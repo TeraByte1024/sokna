@@ -5,12 +5,12 @@ import { Copy, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { getTicketPaymentAccount, won, type TicketReservation } from "@/lib/ticket-reservations";
+import { getTicketPaymentAccount, won, type TicketPaymentDetails } from "@/lib/ticket-reservations";
 
 export function PaymentInstructions({
   reservation: r,
 }: {
-  reservation: TicketReservation;
+  reservation: TicketPaymentDetails & { depositor?: string };
 }) {
   const [copiedTarget, setCopiedTarget] = useState<"account" | "all" | null>(
     null,
@@ -25,7 +25,7 @@ export function PaymentInstructions({
     try {
       await navigator.clipboard.writeText(
         all
-          ? `${a.bank} ${a.account_number}\n예금주 ${a.holder}\n${amountLabel} ${won(r.total_amount)}\n입금자명 ${r.depositor}`
+          ? `${a.bank} ${a.account_number}\n예금주 ${a.holder}\n${amountLabel} ${won(r.total_amount)}${r.depositor ? `\n입금자명 ${r.depositor}` : ""}`
           : a.account_number,
       );
       setCopiedTarget(all ? "all" : "account");
@@ -64,8 +64,12 @@ export function PaymentInstructions({
       <dl className="grid grid-cols-[5rem_minmax(0,1fr)] items-baseline gap-x-2 gap-y-2 border-t border-amber-500/25 pt-3 text-sm">
         <dt className="text-muted-foreground">{amountLabel}</dt>
         <dd className="text-lg font-semibold tabular-nums">{won(r.total_amount)}</dd>
-        <dt className="text-muted-foreground">입금자명</dt>
-        <dd className="break-words">{r.depositor}</dd>
+        {r.depositor && (
+          <>
+            <dt className="text-muted-foreground">입금자명</dt>
+            <dd className="break-words">{r.depositor}</dd>
+          </>
+        )}
       </dl>
 
       {a.instruction && !awaitingReview && (

@@ -10,6 +10,18 @@ import { NotificationMenu } from "./notification-menu";
 import { getUnreadNotificationCount } from "@/lib/notifications";
 import { ShieldAlert, ShieldCheck, Clock, Ticket, UserRound } from "lucide-react";
 
+function ReservationLink() {
+  return (
+    <Link
+      href="/reservations"
+      className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-border/50 px-2.5 py-1 text-xs sm:text-sm font-medium text-foreground transition-colors hover:border-border hover:bg-accent shrink-0"
+    >
+      <Ticket className="size-3.5 text-primary shrink-0" aria-hidden="true" />
+      <span>예매</span>
+    </Link>
+  );
+}
+
 export async function AuthButton() {
   const supabase = await createClient();
 
@@ -18,9 +30,12 @@ export async function AuthButton() {
 
   if (!user) {
     return (
-      <Button asChild size="sm" variant="default" className="h-8 px-3 text-xs sm:text-sm font-semibold shrink-0 shadow-sm">
-        <Link href="/auth/login">로그인</Link>
-      </Button>
+      <div className="flex items-center gap-2.5">
+        <ReservationLink />
+        <Button asChild size="sm" variant="default" className="h-8 px-3 text-xs sm:text-sm font-semibold shrink-0 shadow-sm">
+          <Link href="/auth/login">로그인</Link>
+        </Button>
+      </div>
     );
   }
 
@@ -95,13 +110,7 @@ export async function AuthButton() {
       )}
 
       <NotificationMenu key={user.sub} userId={user.sub} initialUnreadCount={unreadNotificationCount} />
-      <Link
-        href="/reservations"
-        className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-border/50 px-2.5 py-1 text-xs sm:text-sm font-medium text-foreground transition-colors hover:border-border hover:bg-accent shrink-0"
-      >
-        <Ticket className="size-3.5 text-primary shrink-0" aria-hidden="true" />
-        <span>예매</span>
-      </Link>
+      <ReservationLink />
       <Link
         href="/profile"
         aria-label="프로필"

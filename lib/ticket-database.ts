@@ -1,5 +1,5 @@
 import type { Database, Json } from "@/lib/supabase/database.types";
-import type { PaymentAccount, TicketReservation, TicketEvent } from "@/lib/ticket-reservations";
+import type { GuestTicketReservation, PaymentAccount, TicketReservation, TicketEvent } from "@/lib/ticket-reservations";
 
 type ReadTable<Row> = { Row: Row; Insert: never; Update: never; Relationships: [] };
 export type TicketGigFields = {
@@ -13,6 +13,7 @@ export type TicketGigFields = {
   ticket_refund_policy?: string | null;
 };
 type Gigs = Database["public"]["Tables"]["gigs"];
+type TicketCreationArgs = Database["public"]["Functions"]["create_ticket_reservation"]["Args"];
 
 export type TicketDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Tables" | "Functions"> & {
@@ -48,8 +49,8 @@ export type TicketDatabase = Omit<Database, "public"> & {
     Functions: Omit<
       Database["public"]["Functions"],
       | "list_ticket_reservations"
-      | "get_ticket_booking_offer"
-      | "create_ticket_reservation"
+      | "create_guest_ticket_reservation"
+      | "lookup_guest_ticket_reservations"
       | "update_ticket_reservation"
       | "set_ticket_payment_account"
     > & {
@@ -57,20 +58,13 @@ export type TicketDatabase = Omit<Database, "public"> & {
         Args: { p_gig_id?: number; p_search?: string; p_offset?: number; p_admin?: boolean };
         Returns: TicketReservation[];
       };
-      get_ticket_booking_offer: { Args: { p_gig_id: number }; Returns: Json };
-      create_ticket_reservation: {
-        Args: {
-          p_gig_id: number;
-          p_request_key: string;
-          p_name: string;
-          p_phone: string;
-          p_depositor: string;
-          p_quantity: number;
-          p_offer_hash: string;
-          p_privacy_agreed: boolean;
-          p_policy_agreed: boolean;
-        };
-        Returns: string;
+      create_guest_ticket_reservation: {
+        Args: TicketCreationArgs;
+        Returns: GuestTicketReservation & { depositor: string };
+      };
+      lookup_guest_ticket_reservations: {
+        Args: { p_name: string; p_phone: string; p_offset?: number };
+        Returns: GuestTicketReservation[];
       };
       update_ticket_reservation: {
         Args: { p_id: string; p_version: number; p_action: string; p_payload: Json };

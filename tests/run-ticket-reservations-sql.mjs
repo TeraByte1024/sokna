@@ -17,10 +17,12 @@ const create = async (n, quantity = 1, hash) => scalar("SELECT public.create_tic
 const update = async (id, action, payload = {}, version) => db.query("SELECT public.update_ticket_reservation($1,$2,$3,$4)", [id, version ?? (await row(id)).version, action, JSON.stringify(payload)]);
 try {
   await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
-    CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY);
+    CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY, email text);
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     CREATE TABLE public.users(id uuid PRIMARY KEY REFERENCES auth.users(id), marketing_opt_in boolean DEFAULT false);
-    CREATE TABLE public.admins(id uuid PRIMARY KEY REFERENCES auth.users(id));
+    CREATE TABLE public.admins(id uuid PRIMARY KEY REFERENCES auth.users(id), email text);
+    CREATE TABLE public.performers(user_id uuid REFERENCES public.users(id), name text, photo_url text);
+    CREATE TABLE public.profiles(user_id uuid REFERENCES public.users(id));
     CREATE FUNCTION public.is_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT EXISTS(SELECT 1 FROM public.admins WHERE id=auth.uid()) $$;
     GRANT USAGE ON SCHEMA public,auth TO anon,authenticated,service_role;
     GRANT EXECUTE ON FUNCTION auth.uid(),public.is_admin() TO authenticated;
@@ -29,8 +31,8 @@ try {
     CREATE TABLE public.notifications(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid REFERENCES public.users(id) ON DELETE SET NULL,
       event_type text CONSTRAINT notifications_event_type_check CHECK(event_type IN ('legacy','gig_rsvp_requested')),event_key text,title text,body text,link text,
       push_status text,push_error text,created_at timestamptz DEFAULT now(),UNIQUE(user_id,event_type,event_key));
-    INSERT INTO auth.users VALUES('${admin}'),('${audience}'),('${other}');
-    INSERT INTO public.users VALUES('${admin}',false); INSERT INTO public.admins VALUES('${admin}');
+    INSERT INTO auth.users(id) VALUES('${admin}'),('${audience}'),('${other}');
+    INSERT INTO public.users VALUES('${admin}',false); INSERT INTO public.admins(id) VALUES('${admin}');
     INSERT INTO public.notifications(user_id,event_type,event_key,title) VALUES('${admin}','legacy','legacy','Keep existing'),('${admin}','gig_rsvp_requested','rsvp-1','Keep rsvp');
     INSERT INTO public.gigs VALUES(1,'Synthetic show','2099-12-31','19:00','Test venue',null,10000,'public');`);
   await db.exec(await readFile(new URL("../supabase/migrations/20261024010000_ticket_reservations.sql", import.meta.url), "utf8"));
@@ -185,17 +187,57 @@ try {
   await db.exec("RESET ROLE; UPDATE public.gigs SET ticket_booking_mode='manual',advance_booking_deadline=null,perform_date=current_date-1 WHERE id=1");
   await login(admin); check((await offer()).open, false);
   await db.exec("RESET ROLE");
-  await db.query("DELETE FROM public.users WHERE id=$1", [other]);
-  await db.query("DELETE FROM auth.users WHERE id=$1", [other]);
+  for (const migration of [
+    "20260926080436_add_account_withdrawal.sql",
+    "20261114005000_preserve_ticket_records_on_account_deletion.sql",
+    "20261114010000_guest_ticket_reservations.sql",
+  ]) {
+    await db.exec(await readFile(new URL(`../supabase/migrations/${migration}`, import.meta.url), "utf8"));
+  }
+  await login(other);
+  check(await scalar("SELECT public.delete_my_account('탈퇴')"), true);
+  await db.exec("RESET ROLE");
+  check((await row(memberReservation)).user_id, null);
+  check((await row(memberReservation)).booked_as_guest, false);
   check(await scalar("SELECT count(*)::int FROM public.notifications WHERE user_id=$1 AND event_type='ticket_reservation'", [audience]) > 0, true);
   check(await scalar("SELECT count(*)::int FROM public.notifications WHERE event_type='ticket_reservation' AND push_status<>'skipped'"), 0);
   check(await scalar("SELECT count(*)::int FROM public.users"), 1);
   await login("", "service_role"); await deny("UPDATE public.ticket_reservations SET buyer_name='changed'");
   await db.exec("RESET ROLE"); await deny("DELETE FROM public.gigs WHERE id=1");
-  await db.query("DELETE FROM auth.users WHERE id=$1", [audience]);
-  for (const table of ["ticket_reservations", "ticket_reservation_events", "ticket_fund_entries"]) {
-    check(await scalar(`SELECT count(*)::int FROM public.${table}`), 0);
+  await db.exec("UPDATE public.gigs SET visibility='public', perform_date='2099-12-31' WHERE id=1");
+  await login("", "service_role");
+  const guestOffer = await offer();
+  const guest = await scalar("SELECT public.create_guest_ticket_reservation(1,$1,'Test audience','01012345678','Guest payer',1,$2,true,true)", [key(3), guestOffer.offer_hash]);
+  const guestLookup = () => scalar("SELECT public.lookup_guest_ticket_reservations('Test audience','01012345678')");
+  check((await guestLookup()).map((reservation) => reservation.id), [guest.id]);
+
+  await db.exec("RESET ROLE");
+  const reservationsBefore = (await db.query("SELECT * FROM public.ticket_reservations WHERE user_id=$1 ORDER BY id", [audience])).rows;
+  const fundsBefore = (await db.query("SELECT * FROM public.ticket_fund_entries ORDER BY id")).rows;
+  const eventCountBefore = await scalar("SELECT count(*)::int FROM public.ticket_reservation_events");
+  await login(audience);
+  check(await scalar("SELECT public.delete_my_account('탈퇴')"), true);
+  await db.exec("RESET ROLE");
+  check(await scalar("SELECT count(*)::int FROM auth.users WHERE id=$1", [audience]), 0);
+  for (const reservation of reservationsBefore) {
+    check(await row(reservation.id), { ...reservation, user_id: null });
   }
+  check((await db.query("SELECT * FROM public.ticket_fund_entries ORDER BY id")).rows, fundsBefore);
+  check(await scalar("SELECT count(*)::int FROM public.ticket_reservation_events"), eventCountBefore);
+  await login(audience);
+  check(await scalar("SELECT count(*)::int FROM public.ticket_reservations"), 0);
+  await assert.rejects(
+    db.query("SELECT public.update_ticket_reservation($1,$2,'payment_reported','{}')", [
+      third, reservationsBefore.find((reservation) => reservation.id === third).version,
+    ]),
+    { code: "42501" },
+  );
+  checks++;
+  await login("", "service_role");
+  check((await guestLookup()).map((reservation) => reservation.id), [guest.id]);
+  await login(admin);
+  check((await row(third)).paid_amount, reservationsBefore.find((reservation) => reservation.id === third).paid_amount);
+  await db.exec("RESET ROLE");
   check(await scalar("SELECT count(*)::int FROM public.notifications WHERE user_id=$1", [admin]) > 0, true);
   console.log(`${checks} ticket reservation SQL checks passed in isolated PostgreSQL/PGlite.`);
 } finally { await db.close(); }

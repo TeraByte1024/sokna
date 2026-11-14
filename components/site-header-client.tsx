@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, House, Ticket } from "lucide-react";
+import { CalendarDays, House, LoaderCircle, Ticket } from "lucide-react";
 import { SoknaLogo } from "@/components/sokna-logo";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +11,26 @@ const mobileLinks = [
   { href: "/gigs", label: "공연", icon: CalendarDays },
   { href: "/reservations", label: "예매", icon: Ticket },
 ];
+
+function MobileTabContent({
+  active,
+  label,
+  icon: Icon,
+}: Omit<(typeof mobileLinks)[number], "href"> & { active: boolean }) {
+  const { pending } = useLinkStatus();
+
+  return (
+    <>
+      {pending ? (
+        <LoaderCircle className="size-5 text-primary motion-safe:animate-spin" aria-hidden="true" />
+      ) : (
+        <Icon className={cn("size-5", active && "stroke-[2.4]")} aria-hidden="true" />
+      )}
+      <span className={cn(active && "font-bold", pending && "font-bold text-primary")}>{label}</span>
+      <span role="status" className="sr-only">{pending ? `${label} 화면으로 이동 중…` : ""}</span>
+    </>
+  );
+}
 
 interface SiteHeaderClientProps {
   authButton: React.ReactNode;
@@ -54,20 +74,20 @@ export function SiteHeaderClient({ authButton, leading }: SiteHeaderClientProps)
         className="fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-background/95 pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-4px_18px_rgba(0,0,0,0.06)] backdrop-blur-xl md:hidden"
       >
         <div className="mx-auto grid h-16 max-w-md grid-cols-3 px-3">
-          {mobileLinks.map(({ href, label, icon: Icon }) => {
+          {mobileLinks.map(({ href, label, icon }) => {
             const active = href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
                 key={href}
                 href={href}
+                aria-label={label}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-accent",
                   active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icon className={cn("size-5", active && "stroke-[2.4]")} aria-hidden="true" />
-                <span className={cn(active && "font-bold")}>{label}</span>
+                <MobileTabContent active={active} label={label} icon={icon} />
               </Link>
             );
           })}

@@ -1,10 +1,15 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import type { TicketDatabase } from "@/lib/ticket-database";
 
 export async function ticketClient() {
   return await createClient() as unknown as SupabaseClient<TicketDatabase>;
+}
+
+export function ticketServiceClient() {
+  return createServiceClient() as unknown as SupabaseClient<TicketDatabase>;
 }
 
 const ticketPageSize = 50;

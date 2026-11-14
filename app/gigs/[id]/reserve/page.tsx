@@ -1,10 +1,10 @@
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import { SiteLayout } from "@/components/site-layout";
 import { PageContainer } from "@/components/page-container";
 import { Card } from "@/components/ui/card";
 import { BookingForm } from "@/components/tickets/booking-form";
 import { GigBookingCard } from "@/components/tickets/gig-booking-card";
-import { ticketClient, ticketDatabaseError } from "@/lib/ticket-server";
+import { ticketClient, ticketDatabaseError, ticketServiceClient } from "@/lib/ticket-server";
 import { ticketDateTime, type TicketOffer } from "@/lib/ticket-reservations";
 
 export const metadata = {
@@ -34,14 +34,10 @@ export default async function ReservePage({
   if (!Number.isSafeInteger(gigId) || gigId < 1) notFound();
 
   const client = await ticketClient();
-  const {
-    data: { user },
-  } = await client.auth.getUser();
-  if (!user) {
-    redirect(`/auth/login?redirect=${encodeURIComponent(`/gigs/${gigId}/reserve`)}`);
-  }
+  const { data: auth } = await client.auth.getClaims();
+  const isGuest = !auth?.claims;
 
-  const { data, error } = await client.rpc("get_ticket_booking_offer", {
+  const { data, error } = await (isGuest ? ticketServiceClient() : client).rpc("get_ticket_booking_offer", {
     p_gig_id: gigId,
   });
   const offer = data as unknown as TicketOffer | null;
@@ -60,7 +56,19 @@ export default async function ReservePage({
               {ticketDatabaseError(error)}
             </p>
           ) : offer.open ? (
-            <BookingForm key={offer.offer_hash} offer={offer} />
+            <BookingForm
+              key={offer.offer_hash}
+              isGuest={isGuest}
+              offer={{
+                gig_id: offer.gig_id,
+                unit_price: offer.unit_price,
+                remaining: offer.remaining,
+                notice: offer.notice,
+                refund_policy: offer.refund_policy,
+                privacy_notice: offer.privacy_notice,
+                offer_hash: offer.offer_hash,
+              }}
+            />
           ) : (
             <Card className="space-y-2 p-4 shadow-sm sm:p-5">
               <h2 className="font-semibold">{bookingUnavailableMessage(offer)}</h2>

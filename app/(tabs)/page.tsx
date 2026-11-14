@@ -1,5 +1,4 @@
 import { Landing } from "@/components/landing";
-import { SiteLayout } from "@/components/site-layout";
 import { getGigViewer } from "@/lib/gig-viewer";
 import { canViewGig, getGigVisibility } from "@/lib/gig-visibility";
 import { isNominationClosed } from "@/lib/nomination-deadline";
@@ -81,12 +80,10 @@ export default async function Home() {
   ]);
 
   return (
-    <SiteLayout>
-      <Landing
-        isLoggedIn={viewer.isLoggedIn}
-        activeNominationGig={activeNominationGig}
-        upcomingBookingGig={upcomingBookingGig}
-      />
-    </SiteLayout>
+    <Landing
+      isLoggedIn={viewer.isLoggedIn}
+      activeNominationGig={activeNominationGig}
+      upcomingBookingGig={upcomingBookingGig}
+    />
   );
 }

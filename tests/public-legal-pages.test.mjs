@@ -28,16 +28,18 @@ test("public history excludes the removed initial entries and unlisted future do
   assert.throws(() => conflicting.publicLegalDocuments("terms"), /Conflicting public legal documents/);
 });
 
-test("future published revisions preserve access to the current public baseline", () => {
+test("future published revisions preserve access to previous public versions", () => {
   const legal = loadTs("lib/legal-documents.ts");
-  const future = legal.LEGAL_DOCUMENTS.map((document) => ({ ...document, postedOn: "2026-10-25", content: `${document.content}\nFuture revision` }));
+  const past = loadTs("lib/public-legal-documents.ts", { "@/lib/legal-documents": legal });
+  const futureDate = "2099-01-01";
+  const future = legal.LEGAL_DOCUMENTS.map((document) => ({ ...document, postedOn: futureDate, content: `${document.content}\nFuture revision` }));
   const updated = loadTs("lib/public-legal-documents.ts", {
     "@/lib/legal-documents": { LEGAL_DOCUMENT_HISTORY: [...legal.LEGAL_DOCUMENT_HISTORY,
-      { postedOn: "2026-10-25", publiclyListed: true, documents: future }] },
+      { postedOn: futureDate, publiclyListed: true, documents: future }] },
   });
   for (const document of legal.LEGAL_DOCUMENTS) {
-    assert.deepEqual(updated.publicLegalDocuments(document.kind).map((item) => item.postedOn), ["2026-10-25", "2026-10-24"]);
-    assert.equal(updated.publicLegalDocument(document.kind, "2026-10-24").content, document.content);
+    assert.equal(updated.publicLegalDocument(document.kind).postedOn, futureDate);
+    assert.deepEqual(updated.publicLegalDocuments(document.kind).slice(1), past.publicLegalDocuments(document.kind));
     assert.equal(updated.publicLegalDocument(document.kind, "2026-10-23"), undefined);
   }
 });
@@ -50,15 +52,15 @@ test("signup and public documents share the same current text and posting dates"
     const publicDocument = publicSource.publicLegalDocument(document.kind);
     assert.equal(publicDocument.content, document.content);
     assert.equal(publicDocument.postedOn, document.postedOn);
-    assert.equal(document.postedOn, "2026-10-24");
     assert.equal(publicSource.publicLegalDocument(document.kind, document.postedOn).content, document.content);
   }
-  assert.equal(publicSource.publicLegalDocument("privacy").postedOn, "2026-10-24");
+  assert.equal(publicSource.publicLegalDocument("terms").postedOn, "2026-10-24");
+  assert.equal(publicSource.publicLegalDocument("privacy").postedOn, "2026-11-14");
+  assert.match(publicSource.publicLegalDocument("privacy").content, /예매·입금·환불 기록은 공연과 관련 정산/);
   assert.equal(publicSource.publicLegalDocument("privacy", "2026-10-23"), undefined);
-  assert.equal(legal.LEGAL_DOCUMENT_HISTORY.length, 1);
   assert.equal(legal.LEGAL_DOCUMENT_HISTORY[0].postedOn, "2026-10-24");
   assert.equal(legal.LEGAL_DOCUMENT_HISTORY[0].changeSummary, "이용약관 및 개인정보처리방침 최초 게시");
-  assert.equal(legal.LEGAL_DOCUMENT_HISTORY[0].publiclyListed, true);
+  assert.equal(publicSource.publicLegalDocument("privacy", "2026-10-24").content, legal.LEGAL_DOCUMENT_HISTORY[0].documents.find((document) => document.kind === "privacy").content);
   assert.equal(publicSource.publicLegalDocument("privacy", "2026-10-25"), undefined);
 });
 

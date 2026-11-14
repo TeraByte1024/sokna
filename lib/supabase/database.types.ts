@@ -691,6 +691,7 @@ export type Database = {
           account_snapshot: Json | null
           admitted_quantity: number
           approved_at: string | null
+          booked_as_guest: boolean
           buyer_name: string
           cancellation_reason: string | null
           cancellation_requested_at: string | null
@@ -718,7 +719,7 @@ export type Database = {
           status: string
           total_amount: number
           unit_price: number
-          user_id: string
+          user_id: string | null
           version: number
         }
         Insert: {
@@ -726,6 +727,7 @@ export type Database = {
           account_snapshot?: Json | null
           admitted_quantity?: number
           approved_at?: string | null
+          booked_as_guest?: boolean
           buyer_name: string
           cancellation_reason?: string | null
           cancellation_requested_at?: string | null
@@ -753,7 +755,7 @@ export type Database = {
           status?: string
           total_amount: number
           unit_price: number
-          user_id: string
+          user_id?: string | null
           version?: number
         }
         Update: {
@@ -761,6 +763,7 @@ export type Database = {
           account_snapshot?: Json | null
           admitted_quantity?: number
           approved_at?: string | null
+          booked_as_guest?: boolean
           buyer_name?: string
           cancellation_reason?: string | null
           cancellation_requested_at?: string | null
@@ -788,7 +791,7 @@ export type Database = {
           status?: string
           total_amount?: number
           unit_price?: number
-          user_id?: string
+          user_id?: string | null
           version?: number
         }
         Relationships: [
@@ -889,6 +892,10 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: boolean
       }
+      consume_guest_ticket_attempt: {
+        Args: { p_action: string; p_client_key: string; p_phone_key: string }
+        Returns: boolean
+      }
       create_app_notification: {
         Args: {
           p_context: Json
@@ -898,6 +905,20 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      create_guest_ticket_reservation: {
+        Args: {
+          p_depositor: string
+          p_gig_id: number
+          p_name: string
+          p_offer_hash: string
+          p_phone: string
+          p_policy_agreed: boolean
+          p_privacy_agreed: boolean
+          p_quantity: number
+          p_request_key: string
+        }
+        Returns: Json
       }
       create_ticket_reservation: {
         Args: {
@@ -929,6 +950,7 @@ export type Database = {
           account_snapshot: Json | null
           admitted_quantity: number
           approved_at: string | null
+          booked_as_guest: boolean
           buyer_name: string
           cancellation_reason: string | null
           cancellation_requested_at: string | null
@@ -956,7 +978,7 @@ export type Database = {
           status: string
           total_amount: number
           unit_price: number
-          user_id: string
+          user_id: string | null
           version: number
         }[]
         SetofOptions: {
@@ -965,6 +987,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      lookup_guest_ticket_reservations: {
+        Args: { p_name: string; p_offset?: number; p_phone: string }
+        Returns: Json
       }
       nomination_session_matches: {
         Args: { p_performer_part: string; p_session_part: string }

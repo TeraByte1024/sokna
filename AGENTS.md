@@ -9,7 +9,7 @@
    - 신규 기능 개발 시 `docs/templates/feature-spec-template.md`를 참고하여 `docs/features/`에 명세를 작성합니다.
 2. **작업 완료 후**:
    - 수정된 로직이나 API/Action 변경 사항을 해당 명세서에 반영합니다.
-   - DB 스키마가 변경된 경우 `docs/architecture/database-schema.md` 갱신 및 `npm run types`를 실행합니다.
+   - DB 스키마가 변경된 경우 `docs/architecture/database-schema.md`를 갱신합니다. 연결된 Supabase DB에 마이그레이션을 적용하고 원격 적용 이력을 확인한 뒤에만 `npm run types`를 실행합니다. 적용 전에는 타입 생성을 보류합니다.
    - 신규 추가된 문서는 `docs/README.md`에 링크를 등록합니다.
 
 ## Supabase Data API 권한 원칙

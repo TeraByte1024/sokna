@@ -63,7 +63,11 @@ export default async function AdminReservationDetail({
         <h2 className="text-base font-semibold">예매자 및 납부 정보</h2>
         <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2">
           <dt className="text-muted-foreground">예매자</dt>
-          <dd className="font-medium">{r.buyer_name} · {r.phone}</dd>
+          <dd className="font-medium">
+            {r.buyer_name} · {r.phone}
+            {r.booked_as_guest && " · 비회원"}
+            {!r.booked_as_guest && !r.user_id && " · 탈퇴 계정"}
+          </dd>
           <dt className="text-muted-foreground">입금자명</dt>
           <dd className="font-medium">{r.depositor}</dd>
           <dt className="text-muted-foreground">수량 · 금액</dt>

@@ -27,10 +27,16 @@ export type TicketOffer = {
   offer_hash: string;
 };
 
+export type TicketFormOffer = Pick<
+  TicketOffer,
+  "gig_id" | "unit_price" | "remaining" | "notice" | "refund_policy" | "privacy_notice" | "offer_hash"
+>;
+
 export type TicketReservation = {
   id: string;
   code: string;
-  user_id: string;
+  user_id: string | null;
+  booked_as_guest: boolean;
   gig_id: number;
   request_key: string;
   buyer_name: string;
@@ -185,7 +191,18 @@ export function canRequestTicketCancellationOrRefund(
     (r.status === "cancelled" && r.refund_status === "requested" && !r.refund_account);
 }
 
-export function getTicketPaymentAccount(r: TicketReservation) {
+export type TicketPaymentDetails = Pick<
+  TicketReservation,
+  "status" | "total_amount" | "paid_amount" | "payment_reported_at" |
+  "refund_status" | "cancellation_requested_at" | "account_snapshot"
+>;
+
+export type GuestTicketReservation = TicketPaymentDetails & Pick<
+  TicketReservation,
+  "id" | "code" | "gig_snapshot" | "quantity" | "admitted_quantity"
+>;
+
+export function getTicketPaymentAccount(r: TicketPaymentDetails) {
   return r.status === "awaiting_payment" && r.total_amount > 0 &&
     r.paid_amount < r.total_amount && !isRefundRequestItem(r)
     ? r.account_snapshot

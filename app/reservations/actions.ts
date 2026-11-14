@@ -1,24 +1,94 @@
 "use server";
+import { createHmac } from "node:crypto";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
-import { readTicketReservationPage, ticketClient, ticketDatabaseError } from "@/lib/ticket-server";
+import { headers } from "next/headers";
+import { readTicketReservationPage, ticketClient, ticketDatabaseError, ticketServiceClient } from "@/lib/ticket-server";
 import { getIsAdmin } from "@/lib/auth-admin";
 import { getLegalConsentStateAction } from "@/app/auth/legal-actions";
 import type { TicketAction } from "@/lib/ticket-reservations";
 
+const guestPageSize = 20;
+const guestRateLimitMessage = "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.";
+const mobileNumber = /^01[016789][0-9]{7,8}$/;
+const normalizePhone = (phone: string) => phone.replace(/[-\s]/g, "");
+
+async function allowGuestAttempt(client: ReturnType<typeof ticketServiceClient>, action: "create" | "lookup", phone: string) {
+  const secret = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) throw new Error("Missing guest ticket rate limit signing key");
+  // The Vercel edge supplies this header. Local requests share a single bucket.
+  const clientAddress = (process.env.VERCEL === "1" && (await headers()).get("x-vercel-forwarded-for")) || "local";
+  const hash = (kind: string, value: string) =>
+    createHmac("sha256", secret).update(`guest-ticket:${kind}:${value}`).digest("hex");
+  const { data, error } = await client.rpc("consume_guest_ticket_attempt", {
+    p_action: action,
+    p_client_key: hash("address", clientAddress),
+    p_phone_key: hash("phone", phone),
+  });
+  if (error) throw error;
+  return data === true;
+}
+
 export async function createTicketReservation(input: { gigId: number; key: string; name: string; phone: string; depositor: string;
-  quantity: number; offerHash: string; privacyAgreed: boolean; policyAgreed: boolean }) {
+  quantity: number; offerHash: string; privacyAgreed: boolean; policyAgreed: boolean }, expectedGuest: boolean) {
   try {
-    if ((await getLegalConsentStateAction()).status !== "current") return { ok: false as const, error: "먼저 서비스 이용약관에 동의해 주세요." };
     const client = await ticketClient();
-    const { data, error } = await client.rpc("create_ticket_reservation", {
-      p_gig_id: input.gigId, p_request_key: input.key, p_name: input.name, p_phone: input.phone.replace(/[-\s]/g, ""),
+    const { data: auth, error: authError } = await client.auth.getClaims();
+    if (authError && !isAuthSessionMissingError(authError)) {
+      return { ok: false as const, error: "로그인 상태를 확인하지 못했습니다. 새로고침 후 다시 시도해 주세요." };
+    }
+    const isGuest = !auth?.claims;
+    if (isGuest !== expectedGuest) {
+      return { ok: false as const, error: "로그인 상태가 변경되었습니다. 새로고침 후 다시 시도해 주세요." };
+    }
+    const phone = normalizePhone(input.phone);
+    if (!mobileNumber.test(phone)) return { ok: false as const, error: "휴대전화 번호를 확인해 주세요." };
+    const args = {
+      p_gig_id: input.gigId, p_request_key: input.key, p_name: isGuest ? input.name.trim() : input.name, p_phone: phone,
       p_depositor: input.depositor, p_quantity: input.quantity, p_offer_hash: input.offerHash,
       p_privacy_agreed: input.privacyAgreed, p_policy_agreed: input.policyAgreed,
-    });
+    };
+    if (isGuest) {
+      const service = ticketServiceClient();
+      if (!(await allowGuestAttempt(service, "create", phone))) return { ok: false as const, error: guestRateLimitMessage };
+      const { data, error } = await service.rpc("create_guest_ticket_reservation", args);
+      if (error || !data) return { ok: false as const, error: ticketDatabaseError(error) };
+      return { ok: true as const, kind: "guest" as const, receipt: data };
+    }
+    if ((await getLegalConsentStateAction()).status !== "current") return { ok: false as const, error: "먼저 서비스 이용약관에 동의해 주세요." };
+    const { data, error } = await client.rpc("create_ticket_reservation", args);
     if (error || !data) return { ok: false as const, error: ticketDatabaseError(error) };
-    revalidatePath("/reservations"); revalidatePath(`/gigs/${input.gigId}`); revalidatePath("/admin/reservations");
-    return { ok: true as const, id: data };
+    revalidatePath("/reservations");
+    revalidatePath(`/gigs/${input.gigId}`);
+    revalidatePath("/admin/reservations");
+    return { ok: true as const, kind: "account" as const, id: data };
   } catch { return { ok: false as const, error: "예매를 접수하지 못했습니다. 다시 시도해 주세요." }; }
+}
+
+export async function lookupGuestTicketReservations(name: string, phone: string, page = 1) {
+  if (typeof name !== "string" || typeof phone !== "string" || name.length > 100 || phone.length > 32 ||
+      !Number.isSafeInteger(page) || page < 1 || page >= 100000) {
+    return { ok: false as const, error: "예매자 이름과 휴대전화 번호를 확인해 주세요." };
+  }
+  const buyerName = name.trim();
+  const normalizedPhone = normalizePhone(phone);
+  if (!buyerName || buyerName.length > 80 || !mobileNumber.test(normalizedPhone)) {
+    return { ok: false as const, error: "예매자 이름과 휴대전화 번호를 확인해 주세요." };
+  }
+  try {
+    const service = ticketServiceClient();
+    if (!(await allowGuestAttempt(service, "lookup", normalizedPhone))) return { ok: false as const, error: guestRateLimitMessage };
+    const { data, error } = await service.rpc("lookup_guest_ticket_reservations", {
+      p_name: buyerName,
+      p_phone: normalizedPhone,
+      p_offset: (page - 1) * guestPageSize,
+    });
+    if (error) return { ok: false as const, error: ticketDatabaseError(error) };
+    const rows = data ?? [];
+    return { ok: true as const, rows: rows.slice(0, guestPageSize), hasMore: rows.length > guestPageSize };
+  } catch {
+    return { ok: false as const, error: "예매 내역을 불러오지 못했습니다. 다시 시도해 주세요." };
+  }
 }
 
 export async function loadAdminReservationPage(page: number, query: string, gigId?: number) {

@@ -138,8 +138,9 @@ export function DeleteAccountSection({
                 정말 탈퇴하시겠습니까?
               </h2>
               <p id="delete-account-description" className="text-xs leading-relaxed text-muted-foreground">
-                계정과 개인 알림·신청 정보가 삭제됩니다. 공연·선곡 등 공유 기록은
-                남을 수 있으며, 탈퇴한 계정은 복구할 수 없습니다.
+                계정과 개인 알림·참가 신청 정보가 삭제되며, 탈퇴한 계정은 복구할 수 없습니다.
+                공연·선곡 등 공유 기록은 남을 수 있습니다. 예매·입금·환불 기록은 운영진이 확인할 수 있으며,
+                탈퇴 후 예매 관련 문의는 운영진에게 연락해 주세요.
               </p>
             </div>
           </div>

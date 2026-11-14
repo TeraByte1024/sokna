@@ -88,14 +88,13 @@ test("landing selects the nearest visible presale and changes the destination wh
         ] }).then(resolve);
       },
     };
-    const { default: Home } = loadTs("app/page.tsx", {
+    const { default: Home } = loadTs("app/(tabs)/page.tsx", {
       "@/lib/gig-viewer": { getGigViewer: async () => ({ user: null, isLoggedIn: false }) },
       "@/lib/supabase/server": { createClient: async () => ({ from: () => query }) },
       "@/components/landing": { Landing: () => null },
-      "@/components/site-layout": { SiteLayout: ({ children }) => children },
     }, { Date: FixedDate });
     const page = await Home();
-    assert.equal(page.props.children.props.upcomingBookingGig?.href ?? null, expectedHref);
+    assert.equal(page.props.upcomingBookingGig?.href ?? null, expectedHref);
     assert.deepEqual(filters, [
       ["eq", "ticket_booking_enabled", true],
       ["gte", "perform_date", now.includes("11-19") ? "2026-11-20" : "2026-11-11"],

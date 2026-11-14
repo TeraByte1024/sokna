@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Loader2, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,10 +15,10 @@ import {
   useUnsavedChangesWarning,
 } from "@/components/ui/leave-confirm-dialog";
 import { createTicketReservation } from "@/app/reservations/actions";
-import { TICKET_RESERVATION_PRIVACY_EXCERPT } from "@/lib/legal-documents";
-import { formatPhoneNumber, won, type TicketOffer } from "@/lib/ticket-reservations";
+import { GuestReservationCard } from "@/components/tickets/guest-reservation-card";
+import { formatPhoneNumber, won, type GuestTicketReservation, type TicketFormOffer } from "@/lib/ticket-reservations";
 
-export function BookingForm({ offer }: { offer: TicketOffer }) {
+export function BookingForm({ offer, isGuest }: { offer: TicketFormOffer; isGuest: boolean }) {
   const router = useRouter();
   const [key] = useState(() => crypto.randomUUID());
   const [name, setName] = useState("");
@@ -31,6 +32,7 @@ export function BookingForm({ offer }: { offer: TicketOffer }) {
   const [privacyExpanded, setPrivacyExpanded] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [receipt, setReceipt] = useState<(GuestTicketReservation & { buyerName: string; depositor: string }) | null>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
 
   const count = Number(quantity);
@@ -41,7 +43,7 @@ export function BookingForm({ offer }: { offer: TicketOffer }) {
   const canReview = valid && Boolean(name.trim()) &&
     /^01[016789][0-9]{7,8}$/.test(phone.replace(/-/g, "")) && Boolean(payer.trim());
 
-  const isDirty = Boolean(
+  const isDirty = !receipt && Boolean(
     name.trim() ||
       phone.trim() ||
       (!sameDepositor && depositor.trim()) ||
@@ -120,11 +122,16 @@ export function BookingForm({ offer }: { offer: TicketOffer }) {
         offerHash: offer.offer_hash,
         privacyAgreed: privacy,
         policyAgreed: policy,
-      });
+      }, isGuest);
       if (result.ok) {
         markSubmitting();
-        router.push(`/reservations/${result.id}`);
-        router.refresh();
+        if (result.kind === "guest") {
+          setReceipt({ ...result.receipt, buyerName: name.trim() });
+          requestAnimationFrame(() => stepHeading.current?.focus());
+        } else {
+          router.push(`/reservations/${result.id}`);
+          router.refresh();
+        }
       } else {
         setError(result.error);
         setPending(false);
@@ -136,6 +143,15 @@ export function BookingForm({ offer }: { offer: TicketOffer }) {
       setPending(false);
     }
   };
+
+  if (receipt) {
+    return (
+      <section className="space-y-4">
+        <GuestReservationCard reservation={receipt} receipt={receipt} headingRef={stepHeading} />
+        <Button asChild variant="outline"><Link href="/reservations/guest">비회원 예매 조회</Link></Button>
+      </section>
+    );
+  }
 
   return (
     <>
@@ -327,7 +343,7 @@ export function BookingForm({ offer }: { offer: TicketOffer }) {
                 className="space-y-2 border-t border-border/50 bg-muted/20 p-4 text-xs leading-6 text-muted-foreground"
               >
                 <p className="whitespace-pre-wrap break-words">
-                  {TICKET_RESERVATION_PRIVACY_EXCERPT}
+                  {offer.privacy_notice}
                 </p>
               </div>
             </section>

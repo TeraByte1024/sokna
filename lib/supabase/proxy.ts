@@ -69,10 +69,12 @@ export async function updateSession(request: NextRequest) {
 
     const isPublicGigRoute =
       pathname === "/gigs" ||
-      (/^\/gigs\/\d+$/.test(pathname));
+      /^\/gigs\/\d+(?:\/reserve)?$/.test(pathname);
 
     const isPublicRoute =
       pathname === "/" ||
+      pathname === "/reservations" ||
+      pathname === "/reservations/guest" ||
       pathname.startsWith("/login") ||
       pathname.startsWith("/auth") ||
       // 워커 갱신과 로그아웃 상태의 수신 차단 응답은 로그인 리다이렉트 없이 처리합니다.
