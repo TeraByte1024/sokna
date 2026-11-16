@@ -6,6 +6,8 @@ import { Ticket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CLUB_NAME_ENGLISH, CLUB_NAME_KOREAN } from "@/lib/club";
 
+const actionClassName = "h-12 w-full rounded-xl px-4 text-sm font-bold sm:h-11 sm:w-auto sm:px-6";
+
 export function Landing({
   isLoggedIn,
   activeNominationGig,
@@ -47,7 +49,7 @@ export function Landing({
           {(upcomingBookingGig || activeNominationGig || !isLoggedIn) && (
             <div className="flex flex-wrap justify-center gap-2.5 sm:gap-3">
               {upcomingBookingGig && (
-                <Button asChild size="lg" className="h-12 w-full rounded-xl px-4 text-sm font-bold sm:h-11 sm:w-auto sm:px-6">
+                <Button asChild size="lg" className={actionClassName}>
                   <Link
                     href={upcomingBookingGig.href}
                     aria-label={upcomingBookingGig.title ? `공연 예매하기 · ${upcomingBookingGig.title}` : undefined}
@@ -62,7 +64,7 @@ export function Landing({
                   asChild
                   size="lg"
                   variant="outline"
-                  className="h-12 rounded-xl px-4 text-sm font-bold sm:h-11 sm:px-6"
+                  className={actionClassName}
                 >
                   <Link
                     href={`/gigs/${activeNominationGig.id}/nominations`}
@@ -77,7 +79,7 @@ export function Landing({
                   asChild
                   size="lg"
                   variant="outline"
-                  className="h-12 rounded-xl px-4 text-sm font-bold sm:h-11 sm:px-6"
+                  className={actionClassName}
                 >
                   <Link href="/auth/login">회원 로그인</Link>
                 </Button>

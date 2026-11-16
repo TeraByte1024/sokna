@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { SiteLayout } from "@/components/site-layout";
 import { PageContainer } from "@/components/page-container";
-import { GigDetailSkeleton } from "@/components/gigs/gig-loading-skeleton";
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { GigDetailInner } from "@/app/gigs/[id]/gig-detail-inner";
 import { getGigRow } from "@/lib/gig-server-data";
 import { getGigViewer } from "@/lib/gig-viewer";
@@ -54,7 +54,7 @@ export default function GigDetailPage({ params }: PageProps) {
   return (
     <SiteLayout>
       <PageContainer>
-        <Suspense fallback={<GigDetailSkeleton />}>
+        <Suspense fallback={<LoadingIndicator />}>
           <GigDetailLoader params={params} />
         </Suspense>
       </PageContainer>

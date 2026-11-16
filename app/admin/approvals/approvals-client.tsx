@@ -55,7 +55,7 @@ export function ApprovalsClient({
   const [members, setMembers] = useState(initialMembers);
   const [rsvps, setRsvps] = useState(initialRsvps);
   const [now, setNow] = useState(() => Date.now());
-  const [processing, setProcessing] = useState<string | null>(null);
+  const [processing, setProcessing] = useState<{ key: string; decision: "approve" | "reject" } | null>(null);
   const [editing, setEditing] = useState<AdminMember | null>(null);
   const [selected, setSelected] = useState<{ kind: "member"; item: AdminMember } | { kind: "rsvp"; item: PendingGigRsvp } | null>(null);
 
@@ -69,7 +69,7 @@ export function ApprovalsClient({
   const reviewMember = async (member: AdminMember, decision: "approve" | "reject") => {
     if (processing) return;
     if (!window.confirm(`${member.name}님의 가입 신청을 ${decision === "approve" ? "승인" : "반려"}하시겠습니까?`)) return;
-    setProcessing(`member-${member.id}`);
+    setProcessing({ key: `member-${member.id}`, decision });
     try {
       const result = decision === "approve"
         ? await approveMemberAction(member.id)
@@ -92,7 +92,7 @@ export function ApprovalsClient({
   const reviewRsvp = async (rsvp: PendingGigRsvp, decision: "approve" | "reject") => {
     if (processing) return;
     if (!window.confirm(`${rsvp.user?.name || "회원"}님의 ${rsvp.gigTitle} 공연 참가 신청을 ${decision === "approve" ? "승인" : "반려"}하시겠습니까?`)) return;
-    setProcessing(`rsvp-${rsvp.id}`);
+    setProcessing({ key: `rsvp-${rsvp.id}`, decision });
     try {
       const result = await reviewGigRsvp(rsvp.gig_id, rsvp.id, rsvp.updated_at, decision);
       if (!result.ok) {
@@ -158,8 +158,8 @@ export function ApprovalsClient({
                       <td className="whitespace-nowrap px-4 py-3">
                         <div className="flex justify-end gap-2">
                           <Button variant="outline" className="h-10 gap-1.5 px-3" disabled={Boolean(processing)} onClick={() => setEditing(member)}><Pencil className="size-4" />수정</Button>
-                          <Button className="h-10 gap-1.5 bg-emerald-600 px-3 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-700" disabled={Boolean(processing)} onClick={() => void reviewMember(member, "approve")}><Check className="size-4 text-white" />승인</Button>
-                          <Button variant="destructive" className="h-10 gap-1.5 px-3" disabled={Boolean(processing)} onClick={() => void reviewMember(member, "reject")}><X className="size-4" />반려</Button>
+                          <Button className="h-10 gap-1.5 bg-emerald-600 px-3 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-700" pending={!selected && processing?.key === `member-${member.id}` && processing.decision === "approve"} disabled={Boolean(processing)} onClick={() => void reviewMember(member, "approve")}><Check className="size-4 text-white" />승인</Button>
+                          <Button variant="destructive" className="h-10 gap-1.5 px-3" pending={!selected && processing?.key === `member-${member.id}` && processing.decision === "reject"} disabled={Boolean(processing)} onClick={() => void reviewMember(member, "reject")}><X className="size-4" />반려</Button>
                         </div>
                       </td>
                     </tr>
@@ -216,8 +216,8 @@ export function ApprovalsClient({
                       <td className="whitespace-nowrap px-4 py-3 text-muted-foreground" title={applicationDateTime.format(new Date(rsvp.updated_at))} suppressHydrationWarning>{formatElapsedTime(rsvp.updated_at, now)}</td>
                       <td className="whitespace-nowrap px-4 py-3">
                         <div className="flex justify-end gap-2">
-                          <Button className="h-10 gap-1.5 bg-emerald-600 px-3 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-700" disabled={Boolean(processing)} onClick={() => void reviewRsvp(rsvp, "approve")}><Check className="size-4 text-white" />승인</Button>
-                          <Button variant="destructive" className="h-10 gap-1.5 px-3" disabled={Boolean(processing)} onClick={() => void reviewRsvp(rsvp, "reject")}><X className="size-4" />반려</Button>
+                          <Button className="h-10 gap-1.5 bg-emerald-600 px-3 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-700" pending={!selected && processing?.key === `rsvp-${rsvp.id}` && processing.decision === "approve"} disabled={Boolean(processing)} onClick={() => void reviewRsvp(rsvp, "approve")}><Check className="size-4 text-white" />승인</Button>
+                          <Button variant="destructive" className="h-10 gap-1.5 px-3" pending={!selected && processing?.key === `rsvp-${rsvp.id}` && processing.decision === "reject"} disabled={Boolean(processing)} onClick={() => void reviewRsvp(rsvp, "reject")}><X className="size-4" />반려</Button>
                         </div>
                       </td>
                     </tr>
@@ -257,8 +257,8 @@ export function ApprovalsClient({
             <div className="flex flex-wrap justify-end gap-2 border-t border-border/60 pt-4">
               {selected.kind === "member" && <Button variant="outline" disabled={Boolean(processing)} onClick={() => { setEditing(selected.item); setSelected(null); }}><Pencil className="size-4" />수정</Button>}
               <Button className="bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-700"
-                disabled={Boolean(processing)} onClick={() => selected.kind === "member" ? void reviewMember(selected.item, "approve") : void reviewRsvp(selected.item, "approve")}><Check className="size-4 text-white" />승인</Button>
-              <Button variant="destructive" disabled={Boolean(processing)}
+                pending={processing?.decision === "approve"} disabled={Boolean(processing)} onClick={() => selected.kind === "member" ? void reviewMember(selected.item, "approve") : void reviewRsvp(selected.item, "approve")}><Check className="size-4 text-white" />승인</Button>
+              <Button variant="destructive" pending={processing?.decision === "reject"} disabled={Boolean(processing)}
                 onClick={() => selected.kind === "member" ? void reviewMember(selected.item, "reject") : void reviewRsvp(selected.item, "reject")}><X className="size-4" />반려</Button>
             </div>
           </div>

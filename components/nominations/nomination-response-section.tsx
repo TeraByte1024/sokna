@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { saveNominationResponsesAction } from "@/app/gigs/[id]/nominations/actions";
-import { MessageSquare, Loader2, Save, Pencil, X, History } from "lucide-react";
+import { MessageSquare, Save, Pencil, X, History } from "lucide-react";
 import { PositiveStatusIcon as CheckCircle2, UnknownStatusIcon as HelpCircle, NegativeStatusIcon as XCircle } from "@/components/ui/status-icons";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -582,14 +582,10 @@ export function NominationResponseSection({
 							type="button"
 							size="sm"
 							onClick={handleSave}
-							disabled={isPending}
+							pending={isPending}
 							className="h-8 px-4 text-xs font-bold gap-1.5 shadow-xs"
 						>
-							{isPending ? (
-								<Loader2 className="size-3.5 animate-spin" />
-							) : (
-								<Save className="size-3.5" />
-							)}
+							<Save className="size-3.5" />
 							<span>저장</span>
 						</Button>
 					</div>

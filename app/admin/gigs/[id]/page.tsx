@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { GigEditSection } from "@/components/gigs/gig-edit-section";
 import { GigSectionLinks } from "@/components/admin/gig-section-links";
 import { GigNominationList } from "@/components/admin/gig-nomination-list";
-import { GigFormSkeleton } from "@/components/gigs/gig-loading-skeleton";
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { getGigRow } from "@/lib/gig-server-data";
 import { AdminPageHeading } from "@/components/admin/admin-page-heading";
 import { PerformerSongResponses } from "@/components/admin/performer-song-responses";
@@ -61,7 +61,7 @@ export default async function AdminGigDetailPage({ params }: Props) {
         {pending > 0 && <Button asChild variant="outline"><Link href="/admin/approvals">대기 신청 처리하기 →</Link></Button>}
       </div>
 
-      {gig && <Suspense fallback={<GigFormSkeleton label="공연 수정 정보를 불러오는 중…" />}>
+      {gig && <Suspense fallback={<LoadingIndicator />}>
         <GigEditSection
           gigId={String(gigId)}
           performerNotes={performerNotes}

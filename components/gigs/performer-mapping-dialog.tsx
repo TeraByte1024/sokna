@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/client";
 import type { Performer } from "@/components/performer-selector";
@@ -10,7 +11,6 @@ import {
   Search,
   UserCheck,
   X,
-  Loader2,
   AlertTriangle,
   Link2,
 } from "lucide-react";
@@ -191,9 +191,6 @@ export function PerformerMappingDialog({
               className="pl-9 pr-9 bg-background text-sm h-9.5 rounded-xl border-border focus-visible:ring-primary/40"
               autoFocus
             />
-            {isLoading && (
-              <Loader2 className="absolute right-3 top-2.5 size-4 animate-spin text-muted-foreground pointer-events-none" />
-            )}
           </div>
 
           {/* 4. 검색 결과 리스트 */}
@@ -272,7 +269,7 @@ export function PerformerMappingDialog({
               ) : (
                 <div className="py-8 text-center text-xs text-muted-foreground space-y-1">
                   {isLoading ? (
-                    <p>회원 정보를 조회하는 중입니다...</p>
+                    <LoadingIndicator className="py-2" />
                   ) : (
                     <>
                       <p className="font-semibold text-foreground">

@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronUp, Loader2 } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { updateTicketReservation } from "@/app/reservations/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -153,8 +153,7 @@ export function AdminReservationQuantityDialog({
             <Button type="button" variant="outline" disabled={pending} onClick={() => dialog.current?.close()}>
               닫기
             </Button>
-            <Button type="submit" disabled={pending || !valid || unchanged}>
-              {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
+            <Button type="submit" pending={pending} disabled={!valid || unchanged}>
               {checkIn ? "입장 처리" : "저장"}
             </Button>
           </div>

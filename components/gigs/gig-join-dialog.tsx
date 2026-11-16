@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Calendar, Clock, MapPin, Check, Loader2, X, UserCheck, Lock, Plus } from "lucide-react";
+import { Calendar, Clock, MapPin, Check, X, UserCheck, Lock, Plus } from "lucide-react";
 import { PositiveStatusIcon as CheckCircle2, NegativeStatusIcon as XCircle, UnknownStatusIcon as HelpCircle } from "@/components/ui/status-icons";
 import { toast } from "sonner";
 
@@ -408,20 +408,12 @@ export function GigJoinDialog({
               <Button
                 type="submit"
                 size="sm"
-                disabled={pending || !status || (status === "going" && parts.length === 0)}
+                pending={pending}
+                disabled={!status || (status === "going" && parts.length === 0)}
                 className="text-xs font-bold gap-1.5"
               >
-                {pending ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin" />
-                    저장 중...
-                  </>
-                ) : (
-                  <>
-                    <Check className="size-3.5" />
-                    {existingRsvp?.review_status === "rejected" && status === "going" ? "재신청" : "저장"}
-                  </>
-                )}
+                <Check className="size-3.5" />
+                {existingRsvp?.review_status === "rejected" && status === "going" ? "재신청" : "저장"}
               </Button>
             </div>
           </form>

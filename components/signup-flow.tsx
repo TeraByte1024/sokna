@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { SignUpForm } from "@/components/sign-up-form";
 import { LegalConsentDialog } from "@/components/legal-consent-dialog";
 import { Button } from "@/components/ui/button";
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { getSignupLegalDocumentsAction, prepareSignupConsentAction } from "@/app/auth/signup-actions";
 import type { LegalConsentState } from "@/lib/legal-consent-model";
 
@@ -31,7 +32,9 @@ export function SignupFlow({ next }: { next: string }) {
   return <>
     <div className="space-y-4 rounded-xl border border-border/60 bg-card p-6 text-center">
       <h1 className="text-lg font-bold">회원가입</h1>
-      {!state && <p className="text-sm text-muted-foreground" role={error ? "alert" : "status"}>{error ?? "약관을 불러오는 중..."}</p>}
+      {!state && (error
+        ? <p className="text-sm text-muted-foreground" role="alert">{error}</p>
+        : <LoadingIndicator className="py-8" />)}
       {error && <Button onClick={() => { setError(null); setAttempt((value) => value + 1); }}>다시 시도</Button>}
       {!state && <Button variant="outline" onClick={cancel}>로그인으로 돌아가기</Button>}
     </div>

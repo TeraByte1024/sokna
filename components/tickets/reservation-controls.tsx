@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, Check, Loader2 } from "lucide-react";
+import { Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -331,11 +331,10 @@ export function ReservationControls({
                 <Button
                   type="submit"
                   variant={effectiveUnpaid ? "destructive" : "default"}
-                  disabled={pending}
+                  pending={pending}
                   aria-describedby={effectiveUnpaid ? undefined : `${dialogId}-consent`}
                 >
-                  {pending && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
-                  {pending ? "처리 중…" : cancellationSubmitLabel}
+                  {cancellationSubmitLabel}
                 </Button>
               </div>
             </form>
@@ -450,12 +449,12 @@ export function ReservationControls({
           )}
 
           <Button
-            disabled={pending || !action}
+            pending={pending}
+            disabled={!action}
             type="submit"
             className="h-10 w-full gap-2 font-bold"
           >
-            {pending && <Loader2 className="size-4 animate-spin" />}
-            <span>{pending ? "처리 중…" : "선택한 작업 기록하기"}</span>
+            선택한 작업 기록하기
           </Button>
         </form>
       )}

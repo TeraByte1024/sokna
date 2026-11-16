@@ -21,7 +21,6 @@ import {
 	Check,
 	X,
 	Plus,
-	Loader2,
 	Trash2,
 	CircleHelp,
 	ArrowLeft,
@@ -581,15 +580,12 @@ export function NominationForm({
 								type="button"
 								variant="destructive"
 								size="sm"
-								disabled={isSubmitting || isDeleting}
+								disabled={isSubmitting}
+								pending={isDeleting}
 								onClick={handleDelete}
 								className="h-10 text-xs font-bold gap-1.5 cursor-pointer"
 							>
-								{isDeleting ? (
-									<Loader2 className="size-3.5 animate-spin" />
-								) : (
-									<Trash2 className="size-3.5" />
-								)}
+								<Trash2 className="size-3.5" />
 								<span>추천곡 삭제하기</span>
 							</Button>
 						)}
@@ -606,19 +602,11 @@ export function NominationForm({
 						</Button>
 						<Button
 							type="submit"
-							disabled={isSubmitting || isDeleting || form.requiredParts.length === 0}
+							pending={isSubmitting}
+							disabled={isDeleting || form.requiredParts.length === 0}
 							className="h-10 px-5 text-xs font-bold cursor-pointer"
 						>
-							{isSubmitting ? (
-								<>
-									<Loader2 className="size-3.5 mr-1.5 animate-spin" />
-									{mode === "create" ? "등록 중..." : "저장 중..."}
-								</>
-							) : mode === "create" ? (
-								"후보곡 등록하기"
-							) : (
-								"수정 완료"
-							)}
+							{mode === "create" ? "후보곡 등록하기" : "수정 완료"}
 						</Button>
 					</div>
 				</div>

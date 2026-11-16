@@ -18,7 +18,6 @@ import {
   ChevronDown,
   ChevronUp,
   Trash2,
-  Loader2,
   Check,
   AlertTriangle,
   Link2,
@@ -493,20 +492,12 @@ export function PerformerSelector({
                 type="button"
                 size="sm"
                 onClick={handleApplyBulk}
-                disabled={parsedNames.length === 0 || isApplyingBulk}
+                pending={isApplyingBulk}
+                disabled={parsedNames.length === 0}
                 className="h-7 text-xs font-semibold px-3 gap-1"
               >
-                {isApplyingBulk ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin mr-1" />
-                    회원 연동 조회 중...
-                  </>
-                ) : (
-                  <>
-                    <Check className="size-3.5" />
-                    명단 적용 ({parsedNames.length}명)
-                  </>
-                )}
+                <Check className="size-3.5" />
+                명단 적용 ({parsedNames.length}명)
               </Button>
             </div>
           </div>

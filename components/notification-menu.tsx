@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
-import { Bell, CheckCheck, ChevronDown, Loader2, RefreshCw, X } from "lucide-react";
+import { Bell, CheckCheck, ChevronDown, RefreshCw, X } from "lucide-react";
+import { LoadingIndicator, Spinner } from "@/components/ui/loading-indicator";
 import {
   deleteAllNotificationsAction,
   deleteNotificationAction,
@@ -138,23 +139,25 @@ export function NotificationMenu({ userId, initialUnreadCount }: NotificationMen
         <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border/60 bg-popover px-3 py-2">
           <DropdownMenuLabel id={titleId} className="flex items-center gap-2 p-0 text-sm font-semibold">
             알림
-            {state.loading && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label="새로고침 중" />}
+            {state.loading && state.items.length > 0 && <Spinner className="size-3.5 text-muted-foreground" />}
           </DropdownMenuLabel>
           <div className="flex shrink-0 items-center gap-0.5">
             <DropdownMenuItem
               disabled={!state.cutoff || !count || state.markingAll || state.deletingAll}
+              aria-busy={state.markingAll}
               onSelect={(event) => { event.preventDefault(); void inbox.markAllRead(); }}
               className="cursor-pointer gap-1 rounded-md px-2 py-1 text-[11px] text-muted-foreground focus:text-foreground"
             >
-              {state.markingAll ? <Loader2 className="size-3 animate-spin" aria-hidden="true" /> : <CheckCheck className="size-3" aria-hidden="true" />}
+              {state.markingAll ? <Spinner className="size-3" /> : <CheckCheck className="size-3" aria-hidden="true" />}
               모두 읽음
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={!state.cutoff || (!state.items.length && !state.nextCursor) || state.markingAll || state.deletingAll || state.deletingId !== null}
+              aria-busy={state.deletingAll}
               onSelect={(event) => { event.preventDefault(); void inbox.removeAll(); }}
               className="cursor-pointer gap-1 rounded-md px-2 py-1 text-[11px] text-muted-foreground focus:bg-destructive/10 focus:text-destructive"
             >
-              {state.deletingAll ? <Loader2 className="size-3 animate-spin" aria-hidden="true" /> : <X className="size-3" aria-hidden="true" />}
+              {state.deletingAll ? <Spinner className="size-3" /> : <X className="size-3" aria-hidden="true" />}
               모두 삭제
             </DropdownMenuItem>
           </div>
@@ -173,7 +176,7 @@ export function NotificationMenu({ userId, initialUnreadCount }: NotificationMen
         )}
 
         {state.items.length === 0 && state.loading ? (
-          <p role="status" className="px-4 py-10 text-center text-xs text-muted-foreground">알림을 불러오는 중입니다.</p>
+          <LoadingIndicator className="py-10" />
         ) : state.items.length === 0 && !state.error && !state.nextCursor ? (
           <div role="status" className="flex flex-col items-center gap-2 px-4 py-10 text-center text-muted-foreground">
             <Bell className="size-6 opacity-50" aria-hidden="true" />
@@ -239,11 +242,12 @@ export function NotificationMenu({ userId, initialUnreadCount }: NotificationMen
                   <button
                     type="button"
                     disabled={state.deletingAll || state.deletingId === notification.id}
+                    aria-busy={state.deletingId === notification.id}
                     aria-label={`${notification.title || "새 알림"} 삭제`}
                     title="알림 삭제"
                   >
                     {state.deletingId === notification.id
-                      ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                      ? <Spinner className="size-3.5" />
                       : <X className="size-3.5" aria-hidden="true" />}
                   </button>
                 </DropdownMenuItem>
@@ -265,11 +269,16 @@ export function NotificationMenu({ userId, initialUnreadCount }: NotificationMen
           <div className="border-t border-border/60 p-1">
             <DropdownMenuItem
               disabled={state.loading || state.loadingMore}
+              aria-busy={state.loadingMore}
+              textValue="이전 알림 더 보기"
               onSelect={(event) => { event.preventDefault(); void inbox.loadMore(); }}
               className="justify-center gap-1.5 rounded-lg py-2.5 text-xs text-muted-foreground"
             >
-              {state.loadingMore ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <ChevronDown className="size-3.5" aria-hidden="true" />}
-              {state.loadingMore ? "불러오는 중" : "이전 알림 더 보기"}
+              {state.loadingMore ? (
+                <><Spinner className="size-3.5" /><span className="sr-only">이전 알림 더 보기</span></>
+              ) : (
+                <><ChevronDown className="size-3.5" aria-hidden="true" />이전 알림 더 보기</>
+              )}
             </DropdownMenuItem>
           </div>
         )}

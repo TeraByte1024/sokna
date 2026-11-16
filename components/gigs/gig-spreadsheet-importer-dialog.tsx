@@ -20,7 +20,6 @@ import {
   UserCheck,
   Music,
   ListMusic,
-  RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -1686,21 +1685,13 @@ export function GigSpreadsheetImporterDialog({
                 type="button"
                 variant="default"
                 size="sm"
-                disabled={!pasteText.trim() || isAnalyzing}
+                pending={isAnalyzing}
+                disabled={!pasteText.trim()}
                 onClick={handleProceedFromPaste}
                 className="h-8 text-xs font-bold gap-1.5"
               >
-                {isAnalyzing ? (
-                  <>
-                    <RefreshCw className="size-3.5 animate-spin" />
-                    분석 중...
-                  </>
-                ) : (
-                  <>
-                    다음
-                    <ArrowRight className="size-3.5" />
-                  </>
-                )}
+                다음
+                <ArrowRight className="size-3.5" />
               </Button>
             )}
 

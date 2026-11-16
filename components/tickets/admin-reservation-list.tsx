@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Ticket } from "lucide-react";
+import { Ticket } from "lucide-react";
 import { loadAdminReservationPage } from "@/app/reservations/actions";
 import { AdminReservationItem } from "@/components/tickets/admin-reservation-quick-actions";
 import { Button } from "@/components/ui/button";
@@ -114,9 +114,8 @@ export function AdminReservationList({
       {hasMore && (
         <div ref={sentinelRef} className="space-y-2 pt-1 text-center">
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <Button type="button" variant="outline" size="sm" disabled={loading} onClick={() => void loadNext()}>
-            {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
-            {loading ? "불러오는 중…" : error ? "다시 시도" : "더 보기"}
+          <Button type="button" variant="outline" size="sm" pending={loading} onClick={() => void loadNext()}>
+            {error ? "다시 시도" : "더 보기"}
           </Button>
         </div>
       )}

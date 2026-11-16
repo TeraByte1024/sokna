@@ -62,7 +62,7 @@ const NominationDrawer = dynamic(
 		ssr: false,
 		loading: () => (
 			<div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/70">
-				<LoadingIndicator label="곡 상세 정보를 불러오는 중…" />
+				<LoadingIndicator />
 			</div>
 		),
 	},

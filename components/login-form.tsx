@@ -103,8 +103,8 @@ export function LoginForm({
                 </div>
               )}
 
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "로그인 중..." : "로그인"}
+              <Button type="submit" className="w-full" pending={isLoading}>
+                로그인
               </Button>
 
               <div className="relative my-1">

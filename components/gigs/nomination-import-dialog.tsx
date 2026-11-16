@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { createClient } from "@/lib/supabase/client";
@@ -17,7 +18,6 @@ import {
 import {
   Search,
   X,
-  Loader2,
   Check,
   Music,
   ListPlus,
@@ -341,12 +341,7 @@ export function NominationImportDialog({
         {/* 3. 곡 목록 리스트 */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
-              <Loader2 className="size-7 animate-spin text-primary" />
-              <p className="text-xs text-muted-foreground">
-                선곡회의 후보곡 목록을 불러오는 중입니다...
-              </p>
-            </div>
+            <LoadingIndicator className="py-12" />
           ) : filteredNominations.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center gap-2 border border-dashed border-border/80 rounded-xl bg-muted/10">
               <Music className="size-8 text-muted-foreground/40" />

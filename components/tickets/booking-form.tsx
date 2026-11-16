@@ -3,7 +3,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Loader2, Minus, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -414,10 +414,10 @@ export function BookingForm({ offer, isGuest }: { offer: TicketFormOffer; isGues
           )}
           <Button
             className={review ? undefined : "w-full md:w-auto"}
-            disabled={pending || !canReview || (review && (!privacy || !policy))}
+            pending={pending}
+            disabled={!canReview || (review && (!privacy || !policy))}
           >
-            {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
-            {pending ? "접수 중…" : review ? "예매 신청" : "다음으로"}
+            {review ? "예매 신청" : "다음으로"}
             {!review && <ArrowRight aria-hidden="true" />}
           </Button>
         </div>

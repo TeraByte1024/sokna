@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Bell, BellOff, Loader2, User, LogOut } from "lucide-react";
+import { Bell, BellOff, User, LogOut } from "lucide-react";
+import { Spinner } from "@/components/ui/loading-indicator";
 import { signOutWithPushSession } from "@/lib/supabase/logout";
 import { toast } from "@/components/ui/sonner";
 import {
@@ -69,7 +70,6 @@ export function UserProfileMenu({ userName, userEmail, marketingOptIn, isMember,
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="end" className="w-56 mt-1.5 shadow-lg border-border/60">
-        <DropdownMenuItem asChild><Link href="/reservations">내 예매</Link></DropdownMenuItem>
         {(userName || userEmail) && (
           <>
             <div className="px-2.5 py-1.5 text-xs">
@@ -104,6 +104,7 @@ export function UserProfileMenu({ userName, userEmail, marketingOptIn, isMember,
 
         {isMember && <DropdownMenuItem
           disabled={push.isPending || push.permission === "unsupported" || push.permission === "denied"}
+          aria-busy={push.isPending}
           onSelect={(event) => {
             event.preventDefault();
             if (push.enabled) {
@@ -120,7 +121,7 @@ export function UserProfileMenu({ userName, userEmail, marketingOptIn, isMember,
           className="cursor-pointer py-2"
         >
           {push.isPending ? (
-            <Loader2 className="animate-spin text-muted-foreground" />
+            <Spinner className="text-muted-foreground" />
           ) : push.enabled ? (
             <Bell className="text-primary" />
           ) : (
@@ -148,9 +149,10 @@ export function UserProfileMenu({ userName, userEmail, marketingOptIn, isMember,
         <DropdownMenuItem
           onClick={handleLogout}
           disabled={isLoggingOut}
+          aria-busy={isLoggingOut}
           className="flex items-center gap-2 cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10 font-medium text-xs sm:text-sm py-2 w-full"
         >
-          <LogOut className="w-4 h-4 shrink-0" />
+          {isLoggingOut ? <Spinner /> : <LogOut className="w-4 h-4 shrink-0" />}
           <span>로그아웃</span>
         </DropdownMenuItem>
       </DropdownMenuContent>

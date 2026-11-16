@@ -30,7 +30,7 @@ import {
   usePushNotificationDevice,
 } from "@/components/push-notification-settings";
 import { cn } from "@/lib/utils";
-import { User, Mail, Sparkles, ShieldCheck, Crown, Clock, Loader2, LogOut, AlertCircle, Bell } from "lucide-react";
+import { User, Mail, Sparkles, ShieldCheck, Crown, Clock, LogOut, AlertCircle, Bell } from "lucide-react";
 import { PositiveStatusIcon as CheckCircle2 } from "@/components/ui/status-icons";
 
 export interface ProfileUser {
@@ -406,12 +406,13 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
               type="button"
               variant="outline"
               size="sm"
-              disabled={isPending || push.isPending || isDeleting || isLoggingOut || isManagingLoginMethods || pushConsentDialogOpen}
+              pending={isLoggingOut}
+              disabled={isPending || push.isPending || isDeleting || isManagingLoginMethods || pushConsentDialogOpen}
               onClick={handleLogout}
               className="h-9 gap-2"
             >
-              {isLoggingOut ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <LogOut className="size-4" aria-hidden="true" />}
-              {isLoggingOut ? "로그아웃 중..." : "로그아웃"}
+              <LogOut className="size-4" aria-hidden="true" />
+              로그아웃
             </Button>
           </div>
         </CardContent>
@@ -632,17 +633,11 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
             <Button
               type="submit"
               form="profile-update-form"
-              disabled={isPending || push.isPending || isDeleting || isLoggingOut || isManagingLoginMethods}
+              pending={isPending}
+              disabled={push.isPending || isDeleting || isLoggingOut || isManagingLoginMethods}
               className="ml-auto h-10 w-auto min-w-32 bg-primary text-primary-foreground font-semibold shadow-sm"
             >
-              {isPending ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  저장 중...
-                </>
-              ) : (
-                "변경사항 저장하기"
-              )}
+              변경사항 저장하기
             </Button>
           </div>
         </CardContent>

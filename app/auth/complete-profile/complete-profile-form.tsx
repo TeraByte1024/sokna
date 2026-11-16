@@ -193,9 +193,10 @@ export function CompleteProfileForm({ initialName = "", email = "", initialMarke
           <Button
             type="submit"
             className="w-full h-10 font-semibold"
-            disabled={isLoading || !agreeTerms}
+            disabled={!agreeTerms}
+            pending={isLoading}
           >
-            {isLoading ? "요청 처리 중..." : "회원 권한 요청하기"}
+            회원 권한 요청하기
           </Button>
           <Link href="/profile" className="text-center text-xs text-muted-foreground underline underline-offset-4">나중에 요청하기</Link>
         </form>

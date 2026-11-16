@@ -83,8 +83,8 @@ export function UpdatePasswordForm({
                 />
               </div>
               {error && <p className="text-sm text-red-500">{error}</p>}
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "변경 중..." : "비밀번호 변경"}
+              <Button type="submit" className="w-full" pending={isLoading}>
+                비밀번호 변경
               </Button>
             </div>
           </form>

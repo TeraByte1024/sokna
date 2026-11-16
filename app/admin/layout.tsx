@@ -10,7 +10,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const showEvents = (await getChristmasGiftClient()) !== null;
 
   return (
-    <SiteLayout headerLeading={<AdminMenuDrawer showEvents={showEvents} />}>
+    <SiteLayout adminPage headerLeading={<AdminMenuDrawer showEvents={showEvents} />}>
       <PageContainer className="relative gap-0 px-4 py-6 sm:px-6 md:p-10">
         <AdminNav showEvents={showEvents} />
         {children}

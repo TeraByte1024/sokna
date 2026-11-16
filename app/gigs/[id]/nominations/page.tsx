@@ -54,7 +54,7 @@ export default function NominationsPage({ params }: PageProps) {
 	return (
 		<SiteLayout>
 			<PageContainer className="p-4 sm:p-8 lg:p-10 gap-8">
-				<Suspense fallback={<LoadingIndicator label="선곡회의 정보를 불러오는 중…" />}>
+				<Suspense fallback={<LoadingIndicator />}>
 					<NominationsContent params={params} />
 				</Suspense>
 			</PageContainer>

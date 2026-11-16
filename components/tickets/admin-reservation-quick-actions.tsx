@@ -7,7 +7,6 @@ import {
   Check,
   ChevronRight,
   Copy,
-  Loader2,
   MapPin,
   RotateCcw,
   UserCheck,
@@ -171,10 +170,8 @@ export function AdminReservationItem({
                   void handleAction("refund_completed", {}, `${r.buyer_name}님의 환불 완료 처리가 기록되었습니다.`)
                 }
                 className="h-7 px-2.5 text-xs font-bold"
+                pending={pendingAction === "refund_completed"}
               >
-                {pendingAction === "refund_completed" && (
-                  <Loader2 className="size-3 animate-spin" aria-hidden="true" />
-                )}
                 환불 완료 처리
               </Button>
             )}
@@ -335,10 +332,8 @@ export function AdminReservationItem({
                       )
                     }
                     className="h-9 gap-1.5 font-bold"
+                    pending={pendingAction === "refund_completed"}
                   >
-                    {pendingAction === "refund_completed" && (
-                      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                    )}
                     <span>환불 완료 처리</span>
                   </Button>
                 )}
@@ -357,10 +352,8 @@ export function AdminReservationItem({
                       )
                     }
                     className="h-9 gap-1.5 font-bold"
+                    pending={pendingAction === "cancelled"}
                   >
-                    {pendingAction === "cancelled" && (
-                      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                    )}
                     <span>예매 취소 처리</span>
                   </Button>
                 )}
@@ -379,10 +372,8 @@ export function AdminReservationItem({
                       )
                     }
                     className="h-9 gap-1.5 font-semibold"
+                    pending={pendingAction === "cancel_rejected"}
                   >
-                    {pendingAction === "cancel_rejected" && (
-                      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                    )}
                     <span>환불 요청 반려</span>
                   </Button>
                 )}
@@ -401,12 +392,9 @@ export function AdminReservationItem({
                       )
                     }
                     className="h-9 gap-1.5 font-semibold"
+                    pending={pendingAction === "restore_reservation"}
                   >
-                    {pendingAction === "restore_reservation" ? (
-                      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <RotateCcw className="size-3.5" aria-hidden="true" />
-                    )}
+                    <RotateCcw className="size-3.5" aria-hidden="true" />
                     <span>취소·환불 처리 취소</span>
                   </Button>
                 )}

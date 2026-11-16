@@ -65,10 +65,11 @@ export function GoogleSignInButton({
       variant="outline"
       className={`w-full flex items-center justify-center gap-2.5 h-10 border-border/70 hover:bg-muted font-medium transition-all ${className ?? ""}`}
       onClick={handleGoogleLogin}
-      disabled={disabled || isLoading}
+      disabled={disabled}
+      pending={isLoading}
     >
       <GoogleLogo />
-      <span>{isLoading ? "Google 연결 중..." : text}</span>
+      <span>{text}</span>
     </Button>
     {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     {consent.dialog}

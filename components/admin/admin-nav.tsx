@@ -82,7 +82,7 @@ export function AdminMenuDrawer({ showEvents }: { showEvents: boolean }) {
         aria-label="관리자 메뉴 열기"
         aria-haspopup="dialog"
         aria-controls="admin-menu-drawer"
-        className="shrink-0 xl:hidden"
+        className="-ml-2.5 shrink-0 xl:hidden"
         onClick={() => dialogRef.current?.showModal()}
       >
         <Menu className="size-5" aria-hidden="true" />

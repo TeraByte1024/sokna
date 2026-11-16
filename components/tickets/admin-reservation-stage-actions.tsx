@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Banknote, Loader2 } from "lucide-react";
+import { Banknote } from "lucide-react";
 import { updateTicketReservation } from "@/app/reservations/actions";
 import { AdminReservationQuantityDialog } from "@/components/tickets/admin-reservation-quantity-dialog";
 import { Button } from "@/components/ui/button";
@@ -63,13 +63,14 @@ export function AdminReservationStageActions({
         size="sm"
         variant={payment ? "default" : "outline"}
         disabled={disabled || pending !== null}
+        pending={pending === action}
         onClick={() => void run(action)}
         className={cn(
           compact && "h-7 px-2.5",
           payment && "bg-sky-600 font-bold text-white hover:bg-sky-700 dark:hover:bg-sky-500",
         )}
       >
-        {pending === action ? <Loader2 className="animate-spin" aria-hidden="true" /> : payment && <Banknote aria-hidden="true" />}
+        {payment && <Banknote aria-hidden="true" />}
         {stageActions[action].label}
       </Button>
     );

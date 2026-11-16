@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AddGigButton } from "@/components/add-gig-button";
 import { AdminPageHeading } from "@/components/admin/admin-page-heading";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,7 +21,7 @@ export default async function AdminGigsPage() {
 
   return (
     <div className="w-full space-y-7">
-      <AdminPageHeading title="공연 관리" description="공연을 선택해 확정 참여자와 신청 비고를 확인합니다." />
+      <AdminPageHeading title="공연 관리" description="공연을 선택해 확정 참여자와 신청 비고를 확인합니다." aside={<AddGigButton />} />
       {error ? <p role="alert" className="rounded-xl border border-destructive/30 p-5 text-sm text-destructive">공연 목록을 불러오지 못했습니다. 새로고침해 주세요.</p>
         : !gigs?.length ? <Card><CardContent className="p-6 text-sm text-muted-foreground">등록된 공연이 없습니다.</CardContent></Card>
           : <div className="grid gap-3">

@@ -170,9 +170,9 @@ export function SignUpForm({
             <Button
               type="submit"
               className="w-full h-10 font-semibold"
-              disabled={isLoading}
+              pending={isLoading}
             >
-              {isLoading ? "가입 처리 중..." : "가입하기"}
+              가입하기
             </Button>
 
             <div className="text-center text-xs text-muted-foreground">

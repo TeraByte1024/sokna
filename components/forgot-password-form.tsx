@@ -83,8 +83,8 @@ export function ForgotPasswordForm({
                   />
                 </div>
                 {error && <p className="text-sm text-red-500">{error}</p>}
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? "메일 발송 중..." : "재설정 메일 보내기"}
+                <Button type="submit" className="w-full" pending={isLoading}>
+                  재설정 메일 보내기
                 </Button>
               </div>
               <div className="mt-4 text-center text-sm">

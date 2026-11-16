@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import {
   ArrowLeft,
   Calendar,
@@ -327,17 +328,17 @@ export async function GigDetailInner({ gigId }: GigDetailInnerProps) {
   return (
     <div className={`flex flex-col gap-10 w-full max-w-4xl mx-auto ${bookingStatus === "open" || participantPromise ? "pb-28 sm:pb-16" : "pb-16"}`}>
       {/* 1. 상단 내비게이션 및 액션 바 */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex items-start justify-between gap-3 sm:items-center">
         <Link
           href="/gigs"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors group"
+          className="group inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="size-4 group-hover:-translate-x-1 transition-transform" />
           공연 목록으로
         </Link>
 
         {/* 액션 버튼 그룹: 공연 공유 + 공연 수정(관리자) */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <ShareGigButton gigId={numericId} gigTitle={gig.title} />
           {isAdmin && (
             <Button asChild variant="outline" size="sm" className="h-8 text-xs font-semibold gap-1.5 border-border/80">
@@ -490,7 +491,7 @@ export async function GigDetailInner({ gigId }: GigDetailInnerProps) {
                 </GigActionBar>
               )}
               {participantPromise && (
-                <Suspense fallback={<div role="status" className="h-11 w-40 rounded-lg bg-muted/50 animate-pulse motion-reduce:animate-none"><span className="sr-only">공연 참여 상태를 불러오는 중…</span></div>}>
+                <Suspense fallback={<LoadingIndicator className="h-11 w-40 py-0" />}>
                   <ParticipationActions />
                 </Suspense>
               )}
@@ -500,25 +501,24 @@ export async function GigDetailInner({ gigId }: GigDetailInnerProps) {
       </div>
 
       {gig.notice && <Card className="border-border/60 shadow-sm"><CardHeader><CardTitle className="text-lg">공연 유의사항</CardTitle></CardHeader><CardContent><p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">{gig.notice}</p></CardContent></Card>}
-      <Suspense fallback={<DetailSectionSkeleton title="SETLIST" label="셋리스트를 불러오는 중…" />}>
+      <Suspense fallback={<DetailSectionLoading title="SETLIST" />}>
         <SetlistSection />
       </Suspense>
-      <Suspense fallback={<DetailSectionSkeleton title="LINEUP" label="공연자 명단을 불러오는 중…" />}>
+      <Suspense fallback={<DetailSectionLoading title="LINEUP" />}>
         <LineupSection />
       </Suspense>
     </div>
   );
 }
 
-function DetailSectionSkeleton({ title, label }: { title: string; label: string }) {
+function DetailSectionLoading({ title }: { title: string }) {
   return (
-    <Card role="status" className="border-border/60 shadow-sm overflow-hidden">
+    <Card className="border-border/60 shadow-sm overflow-hidden">
       <CardHeader className="border-b bg-muted/20 pb-4">
         <CardTitle className="text-lg font-bold tracking-tight">{title}</CardTitle>
       </CardHeader>
       <CardContent className="p-6">
-        <span className="sr-only">{label}</span>
-        <div aria-hidden="true" className="h-24 rounded-xl bg-muted/50 animate-pulse motion-reduce:animate-none" />
+        <LoadingIndicator className="h-24 py-0" />
       </CardContent>
     </Card>
   );

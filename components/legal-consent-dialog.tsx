@@ -28,7 +28,8 @@ export function LegalConsentDialog({ state, onRefresh, onDismissDraft, beforeSig
   const [privacyAgreed, setPrivacyAgreed] = useState(!missing.includes("privacy"));
   const [marketingAgreed, setMarketingAgreed] = useState(state.status !== "error" && state.marketingOptIn === true);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [pending, setPending] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"accept" | "logout" | null>(null);
+  const pending = pendingAction !== null;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export function LegalConsentDialog({ state, onRefresh, onDismissDraft, beforeSig
   const save = async () => {
     if (pending || (state.status !== "required" && state.status !== "draft") || !termsAgreed || !privacyAgreed) return;
     if (!beforeSignup && state.status === "draft") { onDismissDraft(); return; }
-    setPending(true);
+    setPendingAction("accept");
     setError(null);
     try {
       if (beforeSignup) {
@@ -66,12 +67,12 @@ export function LegalConsentDialog({ state, onRefresh, onDismissDraft, beforeSig
       router.refresh();
     } catch (cause) {
       setError(beforeSignup && cause instanceof Error ? cause.message : "동의 내역을 저장하지 못했습니다. 다시 시도해 주세요.");
-    } finally { setPending(false); }
+    } finally { setPendingAction(null); }
   };
 
   const logout = async () => {
     if (pending) return;
-    setPending(true);
+    setPendingAction("logout");
     setError(null);
     try {
       await signOutWithPushSession();
@@ -80,7 +81,7 @@ export function LegalConsentDialog({ state, onRefresh, onDismissDraft, beforeSig
       router.refresh();
     } catch {
       setError("로그아웃하지 못했습니다. 다시 시도해 주세요.");
-      setPending(false);
+      setPendingAction(null);
     }
   };
 
@@ -148,11 +149,11 @@ export function LegalConsentDialog({ state, onRefresh, onDismissDraft, beforeSig
           {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
         </div>
         <div className="flex flex-col gap-2 border-t border-border/60 p-5 sm:flex-row-reverse sm:p-6">
-            <Button className="sm:flex-1" disabled={pending || (state.status !== "error" && (!termsAgreed || !privacyAgreed))}
+            <Button className="sm:flex-1" pending={pendingAction === "accept"} disabled={pending || (state.status !== "error" && (!termsAgreed || !privacyAgreed))}
               onClick={state.status === "error" ? () => { void onRefresh(); } : () => { void save(); }}>
-              {pending ? "처리 중..." : state.status === "error" ? "다시 확인" : "동의하고 계속하기"}
+              {state.status === "error" ? "다시 확인" : "동의하고 계속하기"}
             </Button>
-            <Button variant="outline" className="sm:flex-1" disabled={pending} onClick={() => { if (beforeSignup) beforeSignup.onCancel(); else void logout(); }}>{beforeSignup ? "취소" : "로그아웃"}</Button>
+            <Button variant="outline" className="sm:flex-1" pending={pendingAction === "logout"} disabled={pending} onClick={() => { if (beforeSignup) beforeSignup.onCancel(); else void logout(); }}>{beforeSignup ? "취소" : "로그아웃"}</Button>
         </div>
       </div>
     </div>, document.body,

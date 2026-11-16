@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, KeyRound, Loader2, Mail } from "lucide-react";
+import { AlertCircle, KeyRound, Mail } from "lucide-react";
 import { PositiveStatusIcon as CheckCircle2 } from "@/components/ui/status-icons";
 import { GoogleLogo } from "@/components/google-logo";
 import { KakaoLogo } from "@/components/kakao-logo";
@@ -164,18 +164,13 @@ export function LoginMethodsSection({
                   : "h-10 w-full gap-2 sm:w-auto"
               }
               disabled={controlsDisabled}
+              pending={linkingProvider === provider}
               aria-label={getSocialProviderLabel(provider) + " 계정 추가하기"}
               aria-describedby="login-methods-description"
               onClick={() => onLinkSocial(provider)}
             >
-              {linkingProvider === provider ? (
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              ) : provider === "kakao" ? (
-                <KakaoLogo />
-              ) : (
-                <GoogleLogo />
-              )}
-              {getSocialProviderLabel(provider) + (linkingProvider === provider ? " 연결 중..." : " 계정 추가하기")}
+              {provider === "kakao" ? <KakaoLogo /> : <GoogleLogo />}
+              {getSocialProviderLabel(provider)} 계정 추가하기
             </Button>
           ))}
         </div>
@@ -227,9 +222,8 @@ export function LoginMethodsSection({
             <Button type="button" variant="outline" disabled={isUnlinking} onClick={onCancelUnlink}>
               취소
             </Button>
-            <Button type="button" variant="destructive" disabled={disabled || isPending || isUnlinking || !unlinkTarget?.canUnlink} onClick={onConfirmUnlink}>
-              {isUnlinking && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-              {isUnlinking ? "연결 해제 중..." : "연결 해제"}
+            <Button type="button" variant="destructive" pending={isUnlinking} disabled={disabled || isPending || !unlinkTarget?.canUnlink} onClick={onConfirmUnlink}>
+              연결 해제
             </Button>
           </div>
         </div>

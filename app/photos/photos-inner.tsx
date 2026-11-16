@@ -8,7 +8,6 @@ import {
   Pencil,
   Trash2,
   X,
-  Loader2,
   Calendar,
   Info,
 } from "lucide-react";
@@ -446,17 +445,10 @@ export function PhotosInner({ initialPhotos, isAdmin }: PhotosInnerProps) {
                   <div className="flex gap-2 pt-2">
                     <Button
                       type="submit"
-                      disabled={isSubmitting}
+                      pending={isSubmitting}
                       className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
                     >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="size-4 mr-1.5 animate-spin" />
-                          저장 중...
-                        </>
-                      ) : (
-                        "저장하기"
-                      )}
+                      저장하기
                     </Button>
                     <Button
                       type="button"

@@ -16,6 +16,7 @@ import { GigSpreadsheetImporterDialog } from "@/components/gigs/gig-spreadsheet-
 import { NominationImportDialog, type ImportedSongPayload } from "@/components/gigs/nomination-import-dialog";
 import { LeaveConfirmDialog, useUnsavedChangesWarning } from "@/components/ui/leave-confirm-dialog";
 import { Button } from "@/components/ui/button";
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -39,7 +40,6 @@ import {
   Globe,
   ImageIcon,
   ListMusic,
-  Loader2,
   Lock,
   MapPin,
   Music,
@@ -1592,9 +1592,7 @@ export function GigForm({
                         className="object-cover"
                       />
                       {isUploadingPoster && (
-                        <div className="absolute inset-0 bg-background/60 backdrop-blur-xs flex items-center justify-center">
-                          <Loader2 className="size-6 animate-spin text-primary" />
-                        </div>
+                        <LoadingIndicator className="absolute inset-0 bg-background/60 py-0 backdrop-blur-xs" label="포스터 업로드 중" />
                       )}
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -1603,14 +1601,10 @@ export function GigForm({
                         variant="outline"
                         size="sm"
                         onClick={() => posterFileRef.current?.click()}
-                        disabled={isUploadingPoster}
+                        pending={isUploadingPoster}
                         className="h-8 text-xs font-medium flex-1"
                       >
-                        {isUploadingPoster ? (
-                          <Loader2 className="size-3.5 animate-spin mr-1.5" />
-                        ) : (
-                          <UploadCloud className="size-3.5 mr-1.5" />
-                        )}
+                        <UploadCloud className="size-3.5 mr-1.5" />
                         이미지 변경
                       </Button>
                       <Button
@@ -1637,28 +1631,26 @@ export function GigForm({
                       : "border-border/80 hover:border-primary/50 hover:bg-muted/30 bg-muted/10"
                       }`}
                   >
-                    <div className="p-3 rounded-full bg-muted text-muted-foreground">
-                      {isUploadingPoster ? (
-                        <Loader2 className="size-5 animate-spin text-primary" />
-                      ) : (
-                        <ImageIcon className="size-5" />
-                      )}
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-xs font-semibold text-foreground leading-snug">
-                        {isUploadingPoster
-                          ? "업로드 중..."
-                          : isDragging
-                            ? "여기에 놓으세요"
-                            : "포스터 이미지 등록"}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        클릭 또는 드래그 앤 드롭
-                      </p>
-                      <p className="text-[10px] text-muted-foreground/70">
-                        PNG, JPG, WEBP (최대 10MB)
-                      </p>
-                    </div>
+                    {isUploadingPoster ? (
+                      <LoadingIndicator className="py-0" label="포스터 업로드 중" />
+                    ) : (
+                      <>
+                        <div className="p-3 rounded-full bg-muted text-muted-foreground">
+                          <ImageIcon className="size-5" />
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-xs font-semibold text-foreground leading-snug">
+                            {isDragging ? "여기에 놓으세요" : "포스터 이미지 등록"}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
+                            클릭 또는 드래그 앤 드롭
+                          </p>
+                          <p className="text-[10px] text-muted-foreground/70">
+                            PNG, JPG, WEBP (최대 10MB)
+                          </p>
+                        </div>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
@@ -2199,18 +2191,10 @@ export function GigForm({
           </Button>
           <Button
             type="submit"
-            disabled={pending}
+            pending={pending}
             className="w-full sm:w-auto font-semibold shadow-md shadow-primary/20 min-w-[140px]"
           >
-            {pending ? (
-              <>
-                <Loader2 className="size-4 animate-spin mr-2" /> 저장 중…
-              </>
-            ) : (
-              <>
-                <Save className="size-4 mr-1.5" /> {submitButtonText}
-              </>
-            )}
+            <Save className="size-4 mr-1.5" /> {submitButtonText}
           </Button>
         </div>
       </form>

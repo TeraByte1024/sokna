@@ -12,7 +12,8 @@ import { formatPhoneNumber, type GuestTicketReservation } from "@/lib/ticket-res
 export function GuestReservationLookup() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [pending, setPending] = useState(false);
+  const [pendingPage, setPendingPage] = useState<number | null>(null);
+  const pending = pendingPage !== null;
   const [error, setError] = useState("");
   const [rows, setRows] = useState<GuestTicketReservation[] | null>(null);
   const [page, setPage] = useState(1);
@@ -28,7 +29,7 @@ export function GuestReservationLookup() {
   async function load(nextPage: number) {
     if (pending) return;
     if (nextPage === 1) clearResults();
-    setPending(true);
+    setPendingPage(nextPage);
     setError("");
     try {
       const result = await lookupGuestTicketReservations(name, phone, nextPage);
@@ -46,7 +47,7 @@ export function GuestReservationLookup() {
     } catch {
       setError("예매 내역을 불러오지 못했습니다. 다시 시도해 주세요.");
     } finally {
-      setPending(false);
+      setPendingPage(null);
     }
   }
 
@@ -81,11 +82,10 @@ export function GuestReservationLookup() {
               />
             </div>
           </div>
-          <Button type="submit" disabled={pending || !name.trim() || !phone.trim()}>예매 조회</Button>
+          <Button type="submit" pending={pendingPage === 1} disabled={pending || !name.trim() || !phone.trim()}>예매 조회</Button>
         </form>
       </Card>
 
-      {pending && <p role="status" className="text-sm text-muted-foreground">예매 내역을 조회하는 중입니다.</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {rows && (rows.length > 0 ? (
         <section aria-label="비회원 예매 내역" className="space-y-4">
@@ -95,7 +95,7 @@ export function GuestReservationLookup() {
             ))}
           </ul>
           {hasMore && (
-            <Button type="button" variant="outline" disabled={pending} onClick={() => void load(page + 1)}>
+            <Button type="button" variant="outline" pending={pending && pendingPage !== 1} disabled={pending} onClick={() => void load(page + 1)}>
               더 보기
             </Button>
           )}

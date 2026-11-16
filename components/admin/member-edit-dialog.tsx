@@ -109,7 +109,7 @@ export function MemberEditDialog({
               {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
               <div className="flex justify-end gap-2 border-t border-border/60 pt-4">
                 <Button type="button" variant="outline" onClick={close} disabled={saving}>취소</Button>
-                <Button type="button" onClick={() => void save()} disabled={saving}>{saving ? "저장 중..." : "저장"}</Button>
+                <Button type="button" onClick={() => void save()} pending={saving}>저장</Button>
               </div>
             </div>
           </div>

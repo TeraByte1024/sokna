@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { BellRing, Loader2 } from "lucide-react";
+import { BellRing } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { requestNotificationPermission } from "@/lib/firebase/push-permission";
@@ -142,8 +142,7 @@ export function MarketingPushConsentDialog({
 					<Button type="button" variant="outline" size="sm" disabled={isPending} onClick={onClose}>
 						취소
 					</Button>
-					<Button type="button" size="sm" disabled={isPending} onClick={onConfirm}>
-						{isPending && <Loader2 className="animate-spin" />}
+					<Button type="button" size="sm" pending={isPending} onClick={onConfirm}>
 						동의하고 알림 켜기
 					</Button>
 				</div>

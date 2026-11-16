@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { Suspense } from "react";
 
 async function ErrorContent({
@@ -39,7 +40,7 @@ export default function Page({
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <Suspense>
+              <Suspense fallback={<LoadingIndicator className="py-4" />}>
                 <ErrorContent searchParams={searchParams} />
               </Suspense>
             </CardContent>

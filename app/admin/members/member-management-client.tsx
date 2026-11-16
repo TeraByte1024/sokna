@@ -263,8 +263,8 @@ export function MemberManagementClient({
               <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
                 <Button variant="outline" onClick={() => { setSelected(null); setEditing(member); }}>회원 정보 수정</Button>
                 {admin
-                  ? <Button variant="outline" className="text-destructive" disabled={admins.length <= 1 || Boolean(processing)} onClick={() => void revoke(admin)}>관리자 해제</Button>
-                  : <Button disabled={!member.email || Boolean(processing)} onClick={() => void grant(member)}>관리자 임명</Button>}
+                  ? <Button variant="outline" className="text-destructive" pending={processing === admin.id} disabled={admins.length <= 1 || Boolean(processing)} onClick={() => void revoke(admin)}>관리자 해제</Button>
+                  : <Button pending={processing === member.id} disabled={!member.email || Boolean(processing)} onClick={() => void grant(member)}>관리자 임명</Button>}
               </div>
             </div>
           </div>

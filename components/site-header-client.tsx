@@ -2,9 +2,10 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, House, LoaderCircle, Ticket } from "lucide-react";
+import { CalendarDays, House, Ticket } from "lucide-react";
 import christmasGiftStyles from "./christmas-gift-button.module.css";
 import { SoknaLogo } from "@/components/sokna-logo";
+import { Spinner } from "@/components/ui/loading-indicator";
 import { cn } from "@/lib/utils";
 
 const mobileLinks = [
@@ -23,7 +24,7 @@ function MobileTabContent({
   return (
     <>
       {pending ? (
-        <LoaderCircle className="size-5 text-primary motion-safe:animate-spin" aria-hidden="true" />
+        <Spinner className="size-5 text-primary" />
       ) : (
         <Icon className={cn("size-5", active && "stroke-[2.4]")} aria-hidden="true" />
       )}
@@ -36,15 +37,19 @@ function MobileTabContent({
 interface SiteHeaderClientProps {
   authButton: React.ReactNode;
   leading?: React.ReactNode;
+  adminPage?: boolean;
 }
 
-export function SiteHeaderClient({ authButton, leading }: SiteHeaderClientProps) {
+export function SiteHeaderClient({ authButton, leading, adminPage }: SiteHeaderClientProps) {
   const pathname = usePathname();
 
   return (
     <>
       <header className="sticky top-0 z-50 flex w-full items-center justify-center border-b border-foreground/10 bg-background/90 backdrop-blur-md">
-        <div className="flex h-14 w-full max-w-5xl items-center justify-between gap-3 px-5 text-sm md:h-16">
+        <div className={cn(
+          "flex h-14 w-full max-w-5xl items-center justify-between gap-3 text-sm md:h-16",
+          adminPage ? "px-4 sm:px-6 md:px-10" : "px-5",
+        )}>
           <div className="flex min-w-0 items-center gap-3 font-semibold sm:gap-5">
             {leading}
             <Link href="/" className={cn("flex shrink-0 items-center transition-opacity hover:opacity-90", christmasGiftStyles.headerLogo)}>

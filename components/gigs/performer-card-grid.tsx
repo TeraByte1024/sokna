@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Users, Camera, Loader2, Trash2 } from "lucide-react";
+import { Users, Camera, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { createClient } from "@/lib/supabase/client";
 import { updatePerformerPhoto } from "@/app/gigs/actions";
 import { toast } from "sonner";
@@ -170,7 +171,7 @@ export function PerformerCardGrid({
                 {/* 로딩 인디케이터 */}
                 {isUploading && (
                   <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center rounded-xl z-20">
-                    <Loader2 className="size-6 text-white animate-spin" />
+                    <LoadingIndicator className="py-0 [&_svg]:text-white" label="사진 업로드 중" />
                   </div>
                 )}
 

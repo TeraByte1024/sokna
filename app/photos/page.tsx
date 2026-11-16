@@ -51,7 +51,7 @@ export default function PhotosPage() {
     <SiteLayout>
       <PageContainer>
         <Suspense
-          fallback={<LoadingIndicator label="사진첩 불러오는 중…" />}
+          fallback={<LoadingIndicator />}
         >
           <PhotosLoader />
         </Suspense>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { KakaoLogo } from "@/components/kakao-logo";
 import { createClient } from "@/lib/supabase/client";
@@ -84,11 +84,12 @@ export function KakaoSignInButton({ text = "카카오로 로그인", className, 
         type="button"
         variant="outline"
         className={cn("h-10 w-full gap-2.5 rounded-xl border-transparent bg-[#FEE500] text-[13px] font-medium text-black/85 hover:bg-[#FEE500] hover:text-black/85", className)}
-        disabled={disabled || isLoading}
+        disabled={disabled}
+        pending={isLoading}
         onClick={handleLogin}
       >
-        {isLoading ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <KakaoLogo />}
-        <span>{isLoading ? "카카오 연결 중..." : text}</span>
+        <KakaoLogo />
+        <span>{text}</span>
       </Button>
       {error && <p role="alert" className="text-xs leading-relaxed text-destructive">{error}</p>}
       {consent.dialog}

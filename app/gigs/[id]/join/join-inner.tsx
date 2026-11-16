@@ -21,7 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Calendar, Clock, MapPin, Music, ChevronDown, Check, Loader2, ArrowLeft } from "lucide-react";
+import { Calendar, Clock, MapPin, Music, ChevronDown, Check, ArrowLeft } from "lucide-react";
 import { PositiveStatusIcon as CheckCircle2, NegativeStatusIcon as XCircle, UnknownStatusIcon as HelpCircle } from "@/components/ui/status-icons";
 import { toast } from "sonner";
 
@@ -432,16 +432,10 @@ export function JoinInner({
         <div className="pt-2">
           <Button
             type="submit"
-            disabled={pending}
+            pending={pending}
             className="w-full h-10 font-bold shadow-md shadow-primary/20 text-sm"
           >
-            {pending ? (
-              <>
-                <Loader2 className="size-4 animate-spin mr-2" /> 저장 중…
-              </>
-            ) : (
-              "저장"
-            )}
+            저장
           </Button>
         </div>
       </form>

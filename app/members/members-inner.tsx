@@ -8,7 +8,6 @@ import {
   Pencil,
   Trash2,
   X,
-  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -340,17 +339,10 @@ export function MembersInner({ initialMembers, isAdmin }: MembersInnerProps) {
                   <div className="flex gap-2 pt-2">
                     <Button
                       type="submit"
-                      disabled={isSubmitting}
+                      pending={isSubmitting}
                       className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold"
                     >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="size-4 mr-1.5 animate-spin" />
-                          저장 중...
-                        </>
-                      ) : (
-                        "저장하기"
-                      )}
+                      저장하기
                     </Button>
                     <Button
                       type="button"

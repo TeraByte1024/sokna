@@ -71,7 +71,6 @@ function fixture(options = {}) {
     "react/jsx-runtime": jsxRuntime,
     "@/components/ui/button": { Button: "button" },
     "@/components/kakao-logo": { KakaoLogo: () => null },
-    "lucide-react": { Loader2: () => null },
     "@/lib/utils": { cn: (...classes) => classes.filter(Boolean).join(" ") },
     "@/lib/auth/login-flow": loadTs("lib/auth/login-flow.ts"),
     "@/lib/auth/social-providers": {
@@ -193,11 +192,11 @@ test("Kakao sign-in requests only email scope with its own provider and the shar
     ["navigate", "https://kauth.kakao.com/oauth/authorize?state=test"],
   ]);
   f.render();
-  assert.equal(f.button().props.disabled, true);
+  assert.equal(f.button().props.pending, true);
   const [, payload] = f.operations.find(([name]) => name === "signInWithOAuth");
   assert.equal(Object.hasOwn(payload.options, "scopes"), false, "Plural scopes must not append provider defaults");
   assert.doesNotMatch(JSON.stringify(payload), /profile_nickname|profile_image|access_type/);
-  assert.match(textContent(f.button()), /연결 중/);
+  assert.match(textContent(f.button()), /카카오로 로그인/);
   assert.deepEqual(f.alerts(), []);
 });
 
@@ -235,7 +234,7 @@ test("the ref guard blocks duplicate clicks before a render and throughout provi
   const duplicate = handler();
   assert.deepEqual(f.operations, [["availability", "kakao"]]);
   f.render();
-  assert.equal(f.button().props.disabled, true);
+  assert.equal(f.button().props.pending, true);
   availability.resolve(true);
   await Promise.all([first, duplicate]);
   assert.equal(f.operations.filter(([name]) => name === "signInWithOAuth").length, 1);
@@ -417,18 +416,18 @@ test("returning from Kakao through the back-forward cache resets loading and all
   assert.equal(f.listenerCount(), 1);
   await f.button().props.onClick();
   f.render();
-  assert.equal(f.button().props.disabled, true);
+  assert.equal(f.button().props.pending, true);
   assert.equal(f.operations.filter(([name]) => name === "navigate").length, 1);
   f.pageshow(true);
   f.render();
   assert.equal(f.button().props.disabled, false);
-  assert.doesNotMatch(textContent(f.button()), /연결 중/);
+  assert.equal(f.button().props.pending, false);
   await f.button().props.onClick();
   f.render();
   assert.equal(f.operations.filter(([name]) => name === "availability").length, 2);
   assert.equal(f.operations.filter(([name]) => name === "signInWithOAuth").length, 2);
   assert.equal(f.operations.filter(([name]) => name === "navigate").length, 2);
-  assert.equal(f.button().props.disabled, true);
+  assert.equal(f.button().props.pending, true);
   assert.equal(f.listenerCount(), 1);
   f.unmount();
   assert.equal(f.listenerCount(), 0);
@@ -441,7 +440,7 @@ test("ordinary pageshow events preserve the pending lock during preflight and af
   f.render();
   f.pageshow(false);
   f.render();
-  assert.equal(f.button().props.disabled, true);
+  assert.equal(f.button().props.pending, true);
   await f.button().props.onClick();
   assert.equal(f.operations.filter(([name]) => name === "availability").length, 1);
   availability.resolve(true);
@@ -449,7 +448,7 @@ test("ordinary pageshow events preserve the pending lock during preflight and af
   f.render();
   f.pageshow(false);
   f.render();
-  assert.equal(f.button().props.disabled, true);
+  assert.equal(f.button().props.pending, true);
   await f.button().props.onClick();
   assert.equal(f.operations.filter(([name]) => name === "signInWithOAuth").length, 1);
   assert.equal(f.operations.filter(([name]) => name === "navigate").length, 1);

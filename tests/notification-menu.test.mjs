@@ -10,6 +10,8 @@ import ts from "typescript";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+const loadIndicators = { Spinner: () => null, LoadingIndicator: () => null };
+
 function loadSource(relativePath, mocks = {}, globals = {}) {
   const filename = path.join(root, relativePath);
   const source = ts.transpileModule(readFileSync(filename, "utf8"), {
@@ -21,6 +23,7 @@ function loadSource(relativePath, mocks = {}, globals = {}) {
     ...globals,
     require(name) {
       if (name in mocks) return mocks[name];
+      if (name === "@/components/ui/loading-indicator") return loadIndicators;
       throw new Error(`Unexpected test dependency: ${name}`);
     },
   });
@@ -346,7 +349,7 @@ test("the bell caps visual counts at 99+ while announcing the complete count", a
     react: React,
     "react/jsx-runtime": jsxRuntime,
     "next/link": { default: ({ href, children }) => React.createElement("a", { href }, children), __esModule: true },
-    "lucide-react": { Bell: icon, CheckCheck: icon, ChevronDown: icon, Loader2: icon, RefreshCw: icon, X: icon },
+    "lucide-react": { Bell: icon, CheckCheck: icon, ChevronDown: icon, RefreshCw: icon, X: icon },
     "@/app/notifications/actions": { listNotificationsAction() {}, markAllNotificationsReadAction() {}, markNotificationReadAction() {}, deleteNotificationAction() {}, deleteAllNotificationsAction() {} },
     "@/lib/supabase/client": {},
     "@/lib/confirmed-navigation": confirmedNavigation,
@@ -773,7 +776,7 @@ test("the delete menu item keeps the popup open, stays separate from navigation,
     const pending = [deferred(), deferred()];
     const cursor = { created_at: cutoff, id: "1" };
     const Link = () => null;
-    const icons = Object.fromEntries(["Bell", "CheckCheck", "ChevronDown", "Loader2", "RefreshCw", "X"]
+    const icons = Object.fromEntries(["Bell", "CheckCheck", "ChevronDown", "RefreshCw", "X"]
       .map((name) => [name, () => null]));
     const dropdowns = Object.fromEntries([
       "DropdownMenu", "DropdownMenuTrigger", "DropdownMenuContent", "DropdownMenuItem", "DropdownMenuLabel",
@@ -850,7 +853,7 @@ test("the delete menu item keeps the popup open, stays separate from navigation,
       assert.equal(tree.props.open, true);
       assert.equal(busy.node.props.disabled, true);
       assert.equal(busy.parents.at(-1).props.disabled, true);
-      assert.ok(nodes(busy.node).some(({ node }) => node.type === icons.Loader2));
+      assert.ok(nodes(busy.node).some(({ node }) => node.type === loadIndicators.Spinner));
       assert.deepEqual(reads, []);
       if (failFirst && attempt === 0) {
         pending[attempt].resolve({ ok: false, error: "삭제를 저장하지 못했습니다." });
@@ -1132,7 +1135,7 @@ test("the bulk-delete header works with a fully read inbox, keeps the popup open
     const unrelatedWrites = [];
     let listCutoff = cutoff;
     const Link = () => null;
-    const icons = Object.fromEntries(["Bell", "CheckCheck", "ChevronDown", "Loader2", "RefreshCw", "X"].map((name) => [name, () => null]));
+    const icons = Object.fromEntries(["Bell", "CheckCheck", "ChevronDown", "RefreshCw", "X"].map((name) => [name, () => null]));
     const dropdowns = Object.fromEntries(["DropdownMenu", "DropdownMenuTrigger", "DropdownMenuContent", "DropdownMenuItem", "DropdownMenuLabel"]
       .map((name) => [name, () => null]));
     const { NotificationMenu } = loadSource("components/notification-menu.tsx", {
@@ -1192,7 +1195,7 @@ test("the bulk-delete header works with a fully read inbox, keeps the popup open
       assert.equal(tree.props.open, true);
       assert.equal(menuItem("모두 삭제").node.props.disabled, true);
       assert.equal(menuItem("모두 읽음").node.props.disabled, true);
-      assert.ok(entries(menuItem("모두 삭제").node).some(({ node }) => node.type === icons.Loader2));
+      assert.ok(entries(menuItem("모두 삭제").node).some(({ node }) => node.type === loadIndicators.Spinner));
       const link = entries(tree).find(({ node }) => node.type === Link);
       assert.equal(link.parents.at(-1).props.disabled, true);
       assert.equal(entries(tree).find(({ node }) => node.props["aria-label"] === "Notification 1 삭제").node.props.disabled, true);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -176,9 +176,8 @@ export function DeleteAccountSection({
             <Button type="button" variant="outline" disabled={isPending} onClick={closeDialog}>
               취소
             </Button>
-            <Button type="submit" variant="destructive" disabled={disabled || isPending || confirmation !== "탈퇴"}>
-              {isPending && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
-              {isPending ? "탈퇴 처리 중..." : "회원 탈퇴하기"}
+            <Button type="submit" variant="destructive" pending={isPending} disabled={disabled || confirmation !== "탈퇴"}>
+              회원 탈퇴하기
             </Button>
           </div>
         </form>

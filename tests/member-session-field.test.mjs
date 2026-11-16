@@ -289,7 +289,7 @@ test("dirty profile logout waits for confirmation, cancellation preserves edits,
   f.render();
   assert.equal(f.logout.calls, 1);
   assert.deepEqual(f.operations, [["logout"]]);
-  assert.equal(f.logoutButton().props.disabled, true);
+  assert.equal(f.logoutButton().props.pending, true);
   pending.resolve();
   await f.settle();
   assert.deepEqual(f.operations, [["logout"], ["navigate", "/auth/login"], ["refresh"]]);
@@ -324,7 +324,7 @@ test("pending profile logout blocks duplicate logout, saving, withdrawal and dev
   const f = fixture("기타", { logout: () => pending.promise });
   f.logoutButton().props.onClick();
   f.render();
-  assert.equal(f.logoutButton().props.disabled, true);
+  assert.equal(f.logoutButton().props.pending, true);
   assert.equal(f.find((element) => element.type === "button" && element.props.type === "submit")[0].props.disabled, true);
   assert.equal(f.deletion().props.disabled, true);
   const deviceToggle = f.find((element) => element.props?.role === "switch")[0];
@@ -509,7 +509,7 @@ test("pending Google unlink blocks duplicate requests, closing the modal and oth
   f.render();
   assert.deepEqual(f.unlinking.calls, [["member-id", "google-two"]]);
   assert.equal(f.unlinkDialog().props["aria-busy"], true);
-  assert.equal(f.unlinkConfirm().props.disabled, true);
+  assert.equal(f.unlinkConfirm().props.pending, true);
   assert.equal(f.unlinkCancel().props.disabled, true);
   let prevented = false;
   f.unlinkDialog().props.onCancel({ preventDefault() { prevented = true; } });
@@ -648,7 +648,9 @@ test("Kakao linking confirms unsaved changes and blocks both provider buttons un
   f.render();
   assert.deepEqual(f.linking.calls, [["member-id", "kakao"]]);
   assert.equal(f.guard.isSubmittingRef.current, false);
-  assert.equal(f.textContent(f.linkButton("kakao")), "카카오 연결 중...");
+  assert.equal(f.textContent(f.linkButton("kakao")), "카카오 계정 추가하기");
+  assert.equal(f.linkButton("kakao").props.pending, true);
+  assert.equal(f.linkButton("google").props.pending, false);
   assert.equal(f.textContent(f.linkButton("google")), "Google 계정 추가하기");
   assert.equal(f.linkButton("google").props.disabled, true);
   assert.equal(f.linkButton("kakao").props.disabled, true);

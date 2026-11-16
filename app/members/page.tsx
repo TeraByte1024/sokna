@@ -53,7 +53,7 @@ export default function MembersPage() {
     <SiteLayout>
       <PageContainer>
         <Suspense
-          fallback={<LoadingIndicator label="부원 명단 불러오는 중…" />}
+          fallback={<LoadingIndicator />}
         >
           <MembersLoader />
         </Suspense>

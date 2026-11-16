@@ -90,7 +90,7 @@ export async function AuthButton() {
     <div className={cn("flex items-center gap-2.5 text-xs sm:text-sm", showChristmasGift && "max-sm:gap-1.5")}>
       {/* 관리자 바로가기 버튼 */}
       {isAdmin && (
-        <Button asChild size="sm" variant="outline" className={cn("h-8 gap-1.5 border-primary/40 hover:border-primary", showChristmasGift && "max-sm:px-2")}>
+        <Button asChild size="sm" variant="outline" className="hidden h-8 gap-1.5 border-primary/40 hover:border-primary md:inline-flex">
           <Link href="/admin/approvals">
             {pendingCount > 0 ? (
               <ShieldAlert className="w-3.5 h-3.5 text-amber-500 animate-pulse" />

@@ -108,8 +108,8 @@ export function PaymentAccountForm({ current }: { current: PaymentAccount | null
             다시 입력
           </Button>
         )}
-        <Button disabled={pending}>
-          {pending ? "저장 중…" : review ? "확인 후 계좌 저장" : "계좌 정보 확인"}
+        <Button pending={pending}>
+          {review ? "확인 후 계좌 저장" : "계좌 정보 확인"}
         </Button>
       </div>
 

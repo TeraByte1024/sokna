@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Search, X, Loader2 } from "lucide-react";
+import { Search, X } from "lucide-react";
+import { Spinner } from "@/components/ui/loading-indicator";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -101,7 +102,7 @@ export function AdminReservationSearch({
       </div>
       <Button type="submit" size="sm" aria-label="검색" className="h-10 min-w-14 shrink-0 px-4 font-semibold">
         {isPending ? (
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          <Spinner />
         ) : (
           "검색"
         )}
