@@ -175,6 +175,25 @@ try {
   assert.equal(await canTest(admin), false);
   await assert.rejects(memberState(admin), { code: "42501" });
   console.log("Private Christmas SQL passed: allowlisted administrators only, anonymous and direct calls blocked.");
+
+  await db.exec("DELETE FROM christmas_private.testers");
+  await db.exec("UPDATE public.christmas_gift_events SET enabled = false WHERE active");
+  const enrollment = await readFile(
+    new URL("../supabase/migrations/20261213020000_allow_current_admins_to_test_christmas.sql", import.meta.url),
+    "utf8",
+  );
+  await db.exec(enrollment);
+  assert.equal(await canTest(admin), true);
+  assert.equal(await canTest(a), false);
+  assert.equal((await adminSettings(admin)).enabled, false);
+  assert.equal(await rpc("authenticated", admin, "SELECT public.get_christmas_active_year() AS result"), null);
+  await configure(admin, true);
+  assert.equal(await rpc("authenticated", admin, "SELECT public.get_christmas_active_year() AS result"), 2026);
+  await assert.rejects(memberState(a), { code: "42501" });
+  await db.query("INSERT INTO public.admins (id) VALUES ($1)", [c]);
+  assert.equal(await canTest(c), false);
+  await assert.rejects(memberState(c), { code: "42501" });
+  console.log("Christmas enrollment SQL passed: existing administrators are enrolled without changing event settings.");
 } finally {
   await db.close();
 }
