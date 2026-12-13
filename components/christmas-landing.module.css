@@ -1,0 +1,148 @@
+.snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+  color: #fff;
+}
+
+.snowfield {
+  --snow-near: #f4f8fe;
+  --snow-middle: #e7effa;
+  --snow-far: #edf1fb;
+  position: absolute;
+  inset: auto 0 0;
+  height: min(48%, 16rem);
+  background:
+    radial-gradient(ellipse 91% 102% at 40% 128%, var(--snow-near) 82%, transparent 83%),
+    radial-gradient(ellipse 61% 91% at 8% 114%, var(--snow-middle) 84%, transparent 85%),
+    radial-gradient(ellipse 72% 97% at 94% 109%, var(--snow-far) 79%, transparent 80%);
+}
+
+:global(.dark) .snowfield {
+  --snow-near: #1d2b41;
+  --snow-middle: #24334d;
+  --snow-far: #292d47;
+}
+
+.flake {
+  position: absolute;
+  top: 0;
+  display: grid;
+  width: var(--flake-size);
+  aspect-ratio: 1;
+  place-items: center;
+  filter: drop-shadow(0 0 1px #5276a6bb);
+  animation: snowfall var(--duration) linear var(--delay) infinite;
+}
+
+.flake:empty {
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@keyframes snowfall {
+  from { transform: translate3d(0, -1rem, 0) rotate(0); opacity: 0; }
+  15%, 85% { opacity: .8; }
+  to { transform: translate3d(var(--drift), 100cqh, 0) rotate(100deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flake {
+    top: var(--rest-y);
+    opacity: .65;
+    animation: none;
+  }
+}
+
+.scene {
+  position: relative;
+  width: min(100%, clamp(13.5rem, 32vw, 21rem));
+  aspect-ratio: 1;
+  align-self: end;
+  justify-self: center;
+  transform: translateY(clamp(1.25rem, 3.5vw, 3rem));
+  user-select: none;
+  pointer-events: none;
+}
+
+.ground {
+  position: absolute;
+  inset: 82% 8% 3%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #415c7970, #7896b04d 39%, transparent 73%);
+}
+
+.trunk {
+  position: absolute;
+  inset: 74% 46.5% 10%;
+  border-radius: 0 0 .2rem .2rem;
+  background: #76513e;
+}
+
+.treeMark {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 84%;
+  width: auto;
+  transform: translateX(-50%);
+}
+
+.present {
+  position: absolute;
+  border-radius: 10% / 15%;
+  background: var(--box-color);
+  box-shadow: 0 .16rem .22rem #17352f40;
+}
+
+.presentLid {
+  position: absolute;
+  inset: -4% -5% auto;
+  height: 29%;
+  border-radius: 8% / 25%;
+  background: var(--lid-color);
+}
+
+.presentRibbon {
+  position: absolute;
+  inset: -4% 42% 0;
+  background: var(--ribbon-color);
+}
+
+.presentBow {
+  position: absolute;
+  inset: -30% 25% auto;
+  height: 31%;
+}
+
+.presentBow::before,
+.presentBow::after {
+  position: absolute;
+  bottom: 0;
+  width: 55%;
+  height: 83%;
+  border-radius: 65% 50% 15% 65%;
+  background: var(--ribbon-color);
+  content: "";
+}
+
+.presentBow::before { left: 0; transform: rotate(22deg); }
+.presentBow::after { right: 0; transform: scaleX(-1) rotate(22deg); }
+
+.redPresent {
+  inset: 75% 22% 9% 60%;
+  --box-color: #a6384b;
+  --lid-color: #ce5660;
+  --ribbon-color: #f8d88e;
+  transform: rotate(4deg);
+}
+
+.goldPresent {
+  inset: 80% 57% 9% 28%;
+  --box-color: #dda953;
+  --lid-color: #f1c775;
+  --ribbon-color: #a94051;
+  transform: rotate(-5deg);
+}

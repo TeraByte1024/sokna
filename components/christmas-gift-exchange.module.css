@@ -1,0 +1,745 @@
+.page {
+  width: 100%;
+  flex: 1;
+  background:
+    radial-gradient(ellipse 70% 36rem at 0 0, #d5e6dc99, transparent),
+    radial-gradient(ellipse 70% 36rem at 100% 18%, #f1e1ce80, transparent),
+    hsl(var(--background));
+}
+
+:global(.dark) .page {
+  background:
+    radial-gradient(ellipse 70% 36rem at 0 0, #173f3e80, transparent),
+    radial-gradient(ellipse 70% 36rem at 100% 12%, #45282c80, transparent),
+    hsl(var(--background));
+}
+
+.postcardFront {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(4.5rem, 23vw, 9rem);
+  align-items: center;
+  min-height: 9rem;
+  gap: .2rem;
+  overflow: hidden;
+  padding: clamp(.85rem, 4vw, 2rem);
+  border-radius: .3rem;
+  background:
+    radial-gradient(ellipse at 72% 42%, #59847475, transparent 69%),
+    linear-gradient(151deg, #183934, #244943 52%, #173934);
+  color: #fff5dd;
+}
+
+.postcardFront::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(#fff4d980 .5px, transparent .75px) 0 0 / 4px 4px;
+  opacity: .2;
+  content: "";
+}
+
+.postcardFront::after {
+  position: absolute;
+  inset: .35rem;
+  border: 1px solid #ffe7b48c;
+  border-radius: .15rem;
+  pointer-events: none;
+  content: "";
+}
+
+.postcardIntro,
+.postcardTree {
+  position: relative;
+}
+
+.postcardIntro h1 {
+  font-size: clamp(1.3rem, 5.5vw, 2.45rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.055em;
+  word-break: keep-all;
+  text-shadow: 0 2px 8px #132b2780;
+}
+
+.postcardIntro p {
+  max-width: 19rem;
+  margin-top: .55rem;
+  color: #fff1d5;
+  font-size: .825rem;
+  line-height: 1.55;
+  word-break: keep-all;
+  text-shadow: 0 1px 5px #173934, 0 1px 12px #173934;
+}
+
+.postcardTree > div {
+  width: 100%;
+  transform: translateY(.6rem);
+}
+
+.panel {
+  border: 1px solid #c5a4765c;
+  border-radius: 1.5rem;
+  background: linear-gradient(145deg, #ffebd438, transparent 60%), hsl(var(--card));
+  box-shadow: 0 .7rem 2.2rem -.85rem #38345a27;
+}
+
+:global(.dark) .panel {
+  background: linear-gradient(145deg, #62364236, transparent 65%), #14141b;
+}
+
+.notice {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  max-width: 22rem;
+  margin-top: .5rem;
+  padding-inline-end: 4.55rem;
+  color: var(--letter-note);
+  font-size: .9375rem;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+.stage {
+  --stage-cream: #fffaf0;
+  --stage-red-glow: #f8d9c6;
+  --stage-warm-glow: #f4e8ca;
+  --stage-stitch: #b55f4864;
+  --stage-detail: #724439;
+  --stage-error: #a32129;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #e8b8a7;
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(ellipse at 16% 90%, var(--stage-red-glow), transparent 66%),
+    radial-gradient(ellipse at 95% 70%, var(--stage-warm-glow), transparent 72%),
+    var(--stage-cream);
+  color: #502727;
+  box-shadow: 0 .85rem 2rem -.95rem #95372963;
+}
+
+:global(.dark) .stage {
+  --stage-cream: #302022;
+  --stage-red-glow: #633029;
+  --stage-warm-glow: #4b3527;
+  --stage-stitch: #eda88c5c;
+  --stage-detail: #f4dfce;
+  --stage-error: #ffc2b8;
+  border-color: #895044;
+  color: #fff2e9;
+}
+
+.stage::before {
+  position: absolute;
+  z-index: -1;
+  inset: .45rem;
+  border: 1px dashed var(--stage-stitch);
+  border-radius: 1.1rem;
+  pointer-events: none;
+  content: "";
+}
+
+.drawSchedule { color: var(--stage-detail); }
+.drawError { color: var(--stage-error); }
+
+.bagScene {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 17rem);
+  margin-inline: auto;
+  padding-block: 1.65rem .8rem;
+}
+
+.bagScene::before {
+  position: absolute;
+  z-index: -1;
+  inset: auto 5% 3%;
+  height: 57%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #fffaf0a8 20%, #f8be954a 52%, transparent 72%);
+  content: "";
+}
+
+.goldButton {
+  border: 1px solid #ffe0a8;
+  background: linear-gradient(175deg, #ffedb8, #f4c878);
+  color: #38210e;
+  box-shadow: 0 0 1.35rem #f7bc6270;
+}
+
+.drawPill {
+  border: 1px solid #9d2929;
+  background: linear-gradient(180deg, #bd3432 6%, #aa2527 57%, #941f25);
+  color: #fffaf1;
+  box-shadow: inset 0 -.16rem 0 #62151d36, 0 .38rem .9rem -.36rem #9b302e8c;
+  transition: background-color 150ms;
+}
+
+.drawPill:hover {
+  background: #982326;
+}
+
+.berryButton {
+  background: linear-gradient(125deg, #a22b49, #74213d);
+  color: #fff9f5;
+}
+
+.berryButton:hover {
+  background: linear-gradient(125deg, #8e223e, #632036);
+}
+
+.postcard {
+  --paper: #fffaf0;
+  --paper-edge: #e5d3b8;
+  --paper-glow: #f7e9ce;
+  --letter-ink: #422e2b;
+  --letter-note: #72574a;
+  --letter-accent: #873b3d;
+  --letter-rule: #d7c3a9;
+  --letter-focus: #8d3b4310;
+  --letter-error: #a3262c;
+  --stamp-paper: #a23e45;
+  --stamp-inset: #fff0d2;
+  display: grid;
+  padding: .45rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: .6rem;
+  background: radial-gradient(ellipse at 100% 0, var(--paper-glow), transparent 72%), var(--paper);
+  color: var(--letter-ink);
+  box-shadow: 0 .3rem 0 -.12rem var(--paper), 0 .36rem 0 -.12rem var(--paper-edge), 0 1.45rem 2.8rem -1rem #3628284d;
+}
+
+:global(.dark) .postcard {
+  --paper: #292225;
+  --paper-edge: #6a5148;
+  --paper-glow: #462e2f;
+  --letter-ink: #fff1e3;
+  --letter-note: #d8bdab;
+  --letter-accent: #ffb9ae;
+  --letter-rule: #6b524b;
+  --letter-focus: #ffbc9e16;
+  --letter-error: #ffc1b7;
+  --stamp-paper: #9c3942;
+}
+
+.postcardBack {
+  position: relative;
+  min-width: 0;
+  margin-top: .5rem;
+  padding: 1rem clamp(.75rem, 3.5vw, 2.3rem) 1.2rem;
+  border-top: 1px dashed var(--letter-rule);
+}
+
+.postcardNote {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding-inline-end: 4.55rem;
+  color: var(--letter-note);
+  font-size: .875rem;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.postage {
+  position: absolute;
+  inset: 1.05rem clamp(.85rem, 3.5vw, 2.3rem) auto auto;
+  pointer-events: none;
+}
+
+.postageStamp {
+  position: relative;
+  display: grid;
+  width: 2.35rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 2px dotted var(--paper);
+  background: var(--stamp-paper);
+  outline: 1px solid var(--stamp-paper);
+  outline-offset: -1px;
+  transform: rotate(7deg);
+}
+
+.postageStamp::before {
+  position: absolute;
+  inset: .2rem;
+  background: var(--stamp-inset);
+  content: "";
+}
+
+.postageTree {
+  position: relative;
+  width: auto;
+  height: 1.8rem;
+}
+
+.postmark {
+  position: absolute;
+  inset: auto 1.65rem .02rem auto;
+  display: grid;
+  width: 2rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 3px double currentColor;
+  border-radius: 50%;
+  color: var(--letter-accent);
+  opacity: .8;
+  transform: rotate(-13deg);
+}
+
+@media (min-width: 850px) {
+  .postcard {
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: .75rem;
+    padding: .7rem;
+  }
+
+  .postcardFront {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    min-height: 28rem;
+    padding: 2.25rem 1.75rem 1.1rem;
+    text-align: center;
+  }
+
+  .postcardFront::after { inset: .55rem; }
+
+  .postcardIntro p {
+    margin-inline: auto;
+    font-size: .925rem;
+  }
+
+  .postcardTree {
+    align-self: end;
+    width: min(100%, 18.5rem);
+    margin-inline: auto;
+  }
+
+  .postcardBack {
+    margin-top: 0;
+    padding-top: 1.75rem;
+    border-top: 0;
+    border-inline-start: 1px dashed var(--letter-rule);
+  }
+
+  .postage { top: 1.75rem; }
+}
+
+.letterNote { color: var(--letter-note); }
+.letterError { color: var(--letter-error); }
+
+.letterLabel {
+  color: var(--letter-accent);
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.letterForm .letterField {
+  border: 0;
+  border-radius: .15rem;
+  padding: 0 .25rem;
+  color: var(--letter-ink);
+  font-size: 1rem;
+  box-shadow: none;
+}
+
+.letterForm .letterField::placeholder {
+  color: var(--letter-note);
+  opacity: 1;
+}
+
+.letterForm .letterField:focus {
+  background-color: var(--letter-focus);
+  outline: none;
+  box-shadow: inset 0 -2px var(--letter-accent);
+}
+
+.giftForm .messageField {
+  line-height: 1.9rem;
+  min-height: 7.6rem;
+  field-sizing: content;
+  overflow: hidden;
+  resize: none;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.letterForm .messageField {
+  background-image: repeating-linear-gradient(transparent 0 calc(1.9rem - 1px), var(--letter-rule) calc(1.9rem - 1px) 1.9rem);
+  background-attachment: local;
+}
+
+.letterForm .letterPaste {
+  padding-inline: .5rem;
+  color: var(--letter-accent);
+}
+
+.letterForm .letterPaste:hover {
+  background: var(--letter-focus);
+}
+
+.letterLink {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  border-radius: .35rem;
+  color: var(--letter-note);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.letterLink:focus-within {
+  background-color: var(--letter-focus);
+  color: var(--letter-accent);
+}
+
+@media (hover: hover) {
+  .letterLink:hover {
+    background-color: var(--letter-focus);
+    color: var(--letter-accent);
+  }
+}
+
+.letterLinkIcon {
+  position: absolute;
+  inset: 50% auto auto .45rem;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.letterForm .letterLink .letterField {
+  padding-inline-start: 1.85rem;
+  background-color: transparent;
+}
+
+.postcardPhoto {
+  position: relative;
+  width: 100%;
+  padding: .5rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: .2rem;
+  background: var(--paper);
+  box-shadow: 0 .65rem 1rem -.6rem #4d332d73;
+}
+
+.postcardPhoto::before {
+  position: absolute;
+  z-index: 1;
+  inset: -.35rem auto auto 50%;
+  width: 4.25rem;
+  height: .85rem;
+  background: var(--letter-rule);
+  clip-path: polygon(0 0, 100% 0, 97% 100%, 2% 93%);
+  pointer-events: none;
+  transform: translateX(-50%) rotate(-5deg);
+  content: "";
+}
+
+.photoMedia {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: .13rem;
+}
+
+.photoPlaceholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding: .75rem;
+  font-size: .875rem;
+  line-height: 1.45;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.postcardPhoto .photoPlaceholder {
+  background: color-mix(in srgb, var(--paper-glow) 62%, var(--paper));
+  color: var(--letter-note);
+  box-shadow: inset 0 0 0 1px var(--paper-edge);
+}
+
+.postcardPhoto .photoPlaceholder svg {
+  color: var(--letter-accent);
+}
+
+.letterFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  border-top: 1px solid var(--letter-rule);
+  padding-top: 1rem;
+}
+
+.letterFeedback {
+  font-size: .875rem;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+@media (max-width: 767px) {
+  .mobileActionLayout {
+    --mobile-tab-bar-bottom-space: calc(4rem + env(safe-area-inset-bottom, 0px));
+    --mobile-action-height: 3rem;
+    --mobile-action-bottom: calc(var(--mobile-tab-bar-bottom-space) + .875rem);
+  }
+
+  .mobileActionLayout > main {
+    padding-bottom: calc(var(--mobile-action-bottom) + var(--mobile-action-height) + 1rem);
+  }
+
+  .mobileActionLayout:has(.letterFeedback) > main {
+    padding-bottom: calc(var(--mobile-action-bottom) + var(--mobile-action-height) + 4rem);
+  }
+
+  .giftForm :is(input, textarea) {
+    scroll-margin-bottom: calc(var(--mobile-action-bottom) + 3.75rem);
+  }
+
+  .mobileAction {
+    position: fixed;
+    z-index: 40;
+    bottom: var(--mobile-action-bottom);
+    left: 50%;
+    width: min(calc(100% - 2rem), 24rem);
+    translate: -50% 0;
+  }
+
+  .letterFooter {
+    flex-direction: column;
+    gap: .5rem;
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .mobileActionButton {
+    min-height: var(--mobile-action-height);
+    box-shadow: 0 .45rem 1.5rem -.25rem #0005;
+  }
+
+  .berryButton.mobileActionButton {
+    box-shadow: 0 .45rem 1.5rem -.25rem #4d122d7a;
+  }
+
+  .letterFeedback {
+    max-width: 100%;
+    padding: .35rem .7rem;
+    border: 1px solid var(--paper-edge, hsl(var(--border)));
+    border-radius: .7rem;
+    background: var(--paper, hsl(var(--card)));
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letterLink { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .letterForm .letterField:focus {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+.coverFrame {
+  border: 1px solid #d9b979;
+  box-shadow: 0 .65rem 1.7rem -.8rem #131d4380;
+}
+
+.message {
+  border-inline-start: .2rem solid #d8ad5e;
+  background: linear-gradient(135deg, #fff1d186, #f6e9ee75);
+}
+
+:global(.dark) .message {
+  background: linear-gradient(135deg, #483a2fa1, #472c4170);
+}
+
+.bag {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 7.5rem;
+  aspect-ratio: 1.18;
+  margin: 1.35rem auto .5rem;
+  border: 1px solid #a1323891;
+  border-radius: 46% 45% 29% 33% / 70% 69% 29% 29%;
+  background:
+    radial-gradient(ellipse 23% 50% at 27% 30%, #ff937660, transparent 80%),
+    radial-gradient(ellipse 80% 85% at 42% 26%, #f57261 10%, #d94740 55%, #a72934 100%);
+  box-shadow: inset 0 .2rem .3rem #fff3, inset 0 -.25rem .45rem #8a1d2b69, 0 .58rem .85rem -.38rem #7f2d3980;
+  transform-origin: 50% 85%;
+}
+
+.bag::after {
+  position: absolute;
+  inset: auto 13% 9%;
+  height: 24%;
+  border-bottom: 1px dashed #ffdfd38c;
+  border-radius: 50%;
+  content: "";
+}
+
+.bagNeck {
+  position: absolute;
+  inset: -24% 27% auto;
+  height: 37%;
+  background:
+    linear-gradient(76deg, transparent 24%, #79223666 32%, transparent 43%),
+    linear-gradient(103deg, transparent 51%, #79223666 63%, transparent 76%),
+    linear-gradient(155deg, #fa8a70, #dc4d42 67%, #a73034);
+  clip-path: polygon(1% 9%, 15% 1%, 31% 9%, 46% 1%, 59% 10%, 73% 0%, 85% 7%, 99% 3%, 91% 35%, 76% 69%, 91% 100%, 9% 100%, 24% 69%, 8% 36%);
+  transform: rotate(-5deg);
+}
+
+.bagCord {
+  position: absolute;
+  z-index: 1;
+  inset: 2% 27% auto;
+  height: 8%;
+  border-radius: 999px;
+  background: repeating-linear-gradient(66deg, #ffeac4 0 18%, #efd39c 18% 32%);
+  box-shadow: 0 .09rem .12rem #8b39566b;
+  transform: rotate(2deg);
+}
+
+.bagKnot {
+  position: absolute;
+  z-index: 1;
+  top: 1%;
+  left: 45%;
+  width: 10%;
+  height: 11%;
+  border-radius: 45%;
+  background: #ffeac2;
+  box-shadow: 0 .09rem .12rem #8b39566b;
+}
+
+.bagKnot::before,
+.bagKnot::after {
+  position: absolute;
+  top: 62%;
+  width: 53%;
+  height: 176%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fff0ce, #dfb97c);
+  transform-origin: top;
+  content: "";
+}
+
+.bagKnot::before { left: 20%; transform: rotate(31deg); }
+.bagKnot::after { right: 16%; transform: rotate(-27deg); }
+
+.bagHat {
+  position: absolute;
+  z-index: 2;
+  inset: -14% 3% auto 66%;
+  height: 32%;
+  transform: rotate(24deg);
+}
+
+.bagHat::before {
+  position: absolute;
+  inset: 0 9% 14% 8%;
+  border: 1px solid #ba4157;
+  border-radius: 65% 53% 23% 19% / 87% 72% 19% 18%;
+  background: linear-gradient(145deg, #f67562 8%, #d63936 57%, #a8222e);
+  content: "";
+}
+
+.bagHat::after,
+.bagHatTrim {
+  position: absolute;
+  border: 1px solid #ead4d1;
+  background: linear-gradient(155deg, #fffdf5 30%, #f4e1e0);
+  box-shadow: 0 .12rem .28rem #7f4c5e3b;
+}
+
+.bagHat::after {
+  top: 20%;
+  right: -3%;
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  content: "";
+}
+
+.bagHatTrim {
+  bottom: 7%;
+  left: 2%;
+  width: 81%;
+  height: 28%;
+  border-radius: 1rem;
+}
+
+.bagEyes,
+.bagCheeks,
+.bagSmile {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.bagEyes {
+  top: 50%;
+  width: 32%;
+  height: 7%;
+  background: radial-gradient(ellipse, #51282b 64%, transparent 72%) left / 17% 100% no-repeat,
+    radial-gradient(ellipse, #51282b 64%, transparent 72%) right / 17% 100% no-repeat;
+}
+
+.bagCheeks {
+  top: 59%;
+  width: 48%;
+  height: 9%;
+  background: radial-gradient(ellipse, #ffdfb9 40%, #f4956b 65%, transparent 74%) left / 25% 100% no-repeat,
+    radial-gradient(ellipse, #ffdfb9 40%, #f4956b 65%, transparent 74%) right / 25% 100% no-repeat;
+}
+
+.bagSmile {
+  top: 57%;
+  width: 11%;
+  height: 9%;
+  border: .11rem solid #51282b;
+  border-top: 0;
+  border-radius: 0 0 65% 65%;
+}
+
+@media (max-width: 639px) {
+  .postcardIntro {
+    align-self: start;
+    margin-block-start: .55rem;
+  }
+
+  .panel,
+  .stage {
+    border-radius: 1.15rem;
+  }
+
+  .stage::before {
+    inset: .3rem;
+    border-radius: .85rem;
+  }
+
+  .bagScene {
+    padding-block: .35rem .1rem;
+  }
+
+  .bag {
+    width: 4.5rem;
+    aspect-ratio: 1.28;
+    margin-block: .8rem .25rem;
+  }
+}
