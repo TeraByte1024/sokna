@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getIsAdmin } from "@/lib/auth-admin";
 import { canViewHolidayPreviewRequest } from "@/lib/holiday-preview-request";
-import { CHRISTMAS_THEME_COOKIE, isLocalChristmasDatabase } from "@/lib/holiday-preview";
+import { CHRISTMAS_THEME_COOKIE, isLocalChristmasDatabase, isLoopbackHost } from "@/lib/holiday-preview";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { isChristmasYear, type ChristmasDrawStatus, type ChristmasEventSettings, type ChristmasEventYears, type ChristmasGiftState } from "@/lib/christmas-gifts";
@@ -37,14 +37,18 @@ export function canUseChristmasDatabase() {
 
 export const canUseLocalChristmasEvent = cache(async () => canUseChristmasDatabase() && await canViewHolidayPreviewRequest());
 
-export const getChristmasGiftClient = cache(async () => {
-  if (await canUseLocalChristmasEvent()) return await createClient() as unknown as SupabaseClient<ChristmasDatabase>;
-  if (process.env.NODE_ENV !== "production") return null;
+const getPrivateChristmasGiftClient = cache(async () => {
   if (!(await getIsAdmin())) return null;
 
   const client = await createClient() as unknown as SupabaseClient<ChristmasDatabase>;
   const { data, error } = await client.rpc("can_access_christmas_private_test");
   return !error && data === true ? client : null;
+});
+
+export const getChristmasGiftClient = cache(async () => {
+  if (await canUseLocalChristmasEvent()) return await createClient() as unknown as SupabaseClient<ChristmasDatabase>;
+  if (process.env.NODE_ENV !== "production") return null;
+  return getPrivateChristmasGiftClient();
 });
 
 export const getChristmasActiveYear = cache(async () => {
@@ -56,7 +60,9 @@ export const getChristmasActiveYear = cache(async () => {
 
 export const getChristmasManagementYear = cache(async () => {
   if (!(await getIsAdmin())) return null;
-  const client = await getChristmasGiftClient();
+  const canReadOnLocalhost = process.env.NODE_ENV === "development" && !canUseChristmasDatabase() &&
+    isLoopbackHost((await headers()).get("host"));
+  const client = await (canReadOnLocalhost ? getPrivateChristmasGiftClient() : getChristmasGiftClient());
   if (!client) return null;
   const { data, error } = await client.rpc("get_christmas_event_years");
   return !error && isChristmasYear(data?.activeYear) ? data.activeYear : null;
@@ -65,6 +71,11 @@ export const getChristmasManagementYear = cache(async () => {
 export const getChristmasEventVisibility = cache(async () => await getChristmasActiveYear() !== null);
 
 export const getChristmasThemeEnabled = cache(async () =>
+  await canUseLocalChristmasEvent() && await getChristmasEventVisibility() &&
+  (await cookies()).get(CHRISTMAS_THEME_COOKIE)?.value !== "off"
+);
+
+export const getChristmasGiftThemeEnabled = cache(async () =>
   (await getChristmasEventVisibility() || await getChristmasManagementYear() !== null) &&
   (await cookies()).get(CHRISTMAS_THEME_COOKIE)?.value !== "off"
 );

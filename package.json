@@ -2,9 +2,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:christmas": "node scripts/dev-christmas.mjs",
     "build": "next build",
     "start": "next start",
     "test": "node --test tests/*.test.mjs",
+    "test:christmas:sql": "node tests/run-christmas-gifts-sql.mjs",
     "lint": "eslint .",
     "types": "npx supabase gen types typescript --linked > lib/supabase/database.types.ts"
   },

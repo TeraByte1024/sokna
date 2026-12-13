@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  devIndicators: process.env.SOKNA_HOLIDAY_PREVIEW === "1" ? false : undefined,
   // Auth actions contain credentials and consent receipts.
   logging: { serverFunctions: false },
   images: {
