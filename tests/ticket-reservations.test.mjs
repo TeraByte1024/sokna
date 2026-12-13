@@ -102,9 +102,12 @@ function fixture({ consent = "current", admin = false, error = null } = {}) {
         pageReads.push(input);
         return { ok: true, rows: [], hasMore: false };
       },
-      ticketClient: async () => ({ rpc: async (name, input) => {
-        calls.push({ name, input }); return { data: "reservation-id", error };
-      } }),
+      ticketClient: async () => ({
+        auth: { getClaims: async () => ({ data: { claims: { sub: "audience" } }, error: null }) },
+        rpc: async (name, input) => {
+          calls.push({ name, input }); return { data: "reservation-id", error };
+        },
+      }),
     },
   });
   return { ...actions, calls, invalidations, pageReads };
@@ -112,11 +115,15 @@ function fixture({ consent = "current", admin = false, error = null } = {}) {
 const input = () => ({ gigId: 7, key: "request-key", name: "Audience", phone: "010-1234-5678", depositor: "Payer", quantity: 2,
   offerHash: "offer", privacyAgreed: true, policyAgreed: true, total: 1, bank: "forged" });
 test("reservation creation requires legal acceptance and leaves amounts/identity/accounts to the database", async () => {
-  const missing = fixture({ consent: "required" }); assert.equal((await missing.createTicketReservation(input())).ok, false); assert.deepEqual(missing.calls, []);
-  const f = fixture(); assert.deepEqual(await f.createTicketReservation(input()), { ok: true, id: "reservation-id" });
+  const missing = fixture({ consent: "required" });
+  assert.deepEqual(await missing.createTicketReservation(input(), false), { ok: false, error: "먼저 서비스 이용약관에 동의해 주세요." });
+  assert.deepEqual(missing.calls, []);
+  const f = fixture();
+  assert.deepEqual(await f.createTicketReservation(input(), false), { ok: true, kind: "account", id: "reservation-id" });
   assert.deepEqual(f.calls[0], { name: "create_ticket_reservation", input: { p_gig_id: 7, p_request_key: "request-key", p_name: "Audience", p_phone: "01012345678", p_depositor: "Payer", p_quantity: 2,
     p_offer_hash: "offer", p_privacy_agreed: true, p_policy_agreed: true } });
-  const broken = fixture({ error: { message: "secret" } }); assert.deepEqual(await broken.createTicketReservation(input()), { ok: false, error: "public failure" });
+  const broken = fixture({ error: { message: "secret" } });
+  assert.deepEqual(await broken.createTicketReservation(input(), false), { ok: false, error: "public failure" });
 });
 test("only admins may record funds/refunds/entry or resize reservations and every mutation carries a version", async () => {
   const f = fixture(); for (const action of ["approved", "payment_recorded", "cancelled", "cancel_rejected", "refund_completed", "check_in", "quantity_updated"]) assert.equal((await f.updateTicketReservation("id", 2, action)).ok, false);
