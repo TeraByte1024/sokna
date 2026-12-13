@@ -69,6 +69,27 @@ export async function openChristmasDatabase(dataDir) {
   }
 }
 
+export async function prepareChristmasManagementFixture(db) {
+  const { rows: [functions] } = await db.query(`
+    SELECT to_regprocedure('public.save_christmas_management_settings(integer,integer,boolean,timestamptz,timestamptz,boolean)') AS management,
+      to_regprocedure('christmas_private.require_tester()') AS tester
+  `);
+  if (functions.management) return;
+  if (!functions.tester) {
+    // The fixture uses test accounts without the production allowlist.
+    await db.exec(`
+      CREATE SCHEMA IF NOT EXISTS christmas_private;
+      CREATE FUNCTION christmas_private.require_tester()
+      RETURNS void LANGUAGE plpgsql STABLE SET search_path = '' AS $$
+      BEGIN
+        IF auth.uid() IS NULL OR NOT public.is_admin() THEN RAISE insufficient_privilege; END IF;
+      END;
+      $$;
+    `);
+  }
+  await db.exec(await readMigration("20261213030000_save_christmas_management_settings.sql"));
+}
+
 export function asChristmasRole(db, role, actor, operation) {
   if (!["anon", "authenticated", "service_role"].includes(role)) throw new Error("Unexpected fixture role");
   return db.transaction(async (tx) => {

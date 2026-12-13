@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { asChristmasRole, members, openChristmasDatabase } from "./fixtures/christmas-db.mjs";
+import { asChristmasRole, members, openChristmasDatabase, prepareChristmasManagementFixture } from "./fixtures/christmas-db.mjs";
 
 const db = await openChristmasDatabase();
 const [a, b, c, pending, late, admin] = members.map(({ id }) => id);
@@ -194,6 +194,43 @@ try {
   assert.equal(await canTest(c), false);
   await assert.rejects(memberState(c), { code: "42501" });
   console.log("Christmas enrollment SQL passed: existing administrators are enrolled without changing event settings.");
+
+  const saveManagement = "SELECT public.save_christmas_management_settings($1, $2, $3, $4, $5, $6) AS result";
+  await prepareChristmasManagementFixture(db);
+  const saveSettings = (id, expectedYear, year, options = {}, role = "authenticated") =>
+    rpc(role, id, saveManagement, [expectedYear, year, true, options.starts ?? null, options.ends ?? null, options.open ?? true]);
+  await assert.rejects(saveSettings(a, 2026, 2028), { code: "42501" });
+  await assert.rejects(saveSettings(admin, 2026, 2028, {}, "service_role"), { code: "42501" });
+  await assert.rejects(saveSettings(null, 2026, 2028, {}, "anon"), { code: "42501" });
+  assert.equal((await saveSettings(admin, 2026, 2028, { open: false })).submissionsOpen, false);
+  assert.equal(await rpc("authenticated", admin, "SELECT public.get_christmas_active_year() AS result"), 2028);
+  await assert.rejects(saveSettings(admin, 2026, 2029), { code: "40001" });
+  await assert.rejects(save(admin, "dQw4w9WgXcQ", "stale recommendation"), { code: "P0002" });
+  await assert.rejects(save(admin, "dQw4w9WgXcQ", "closed for submissions", 2028), closed);
+  await assert.rejects(saveSettings(admin, 2028, 2029, { starts: future, ends: past }), { code: "23514" });
+  assert.equal(await rpc("authenticated", admin, "SELECT public.get_christmas_active_year() AS result"), 2028);
+  assert.equal((await db.query("SELECT count(*)::int AS count FROM public.christmas_gift_events WHERE year = 2029")).rows[0].count, 0);
+  await saveSettings(admin, 2028, 2028);
+  await save(admin, "wxyz1234567", "new year recommendation", 2028);
+  await saveSettings(admin, 2028, 2026);
+  assert.equal((await memberState(admin)).entry.message, "private smoke test");
+  assert.equal((await db.query("SELECT message FROM public.christmas_gift_entries WHERE year = 2028 AND author_id = $1", [admin])).rows[0].message, "new year recommendation");
+  console.log("Christmas management SQL passed: atomic year and settings changes, stale requests, rollback, and preserved entries.");
 } finally {
   await db.close();
+}
+
+const localDb = await openChristmasDatabase();
+try {
+  await prepareChristmasManagementFixture(localDb);
+  await prepareChristmasManagementFixture(localDb);
+  const settings = (actor) => asChristmasRole(localDb, "authenticated", actor, (tx) =>
+    tx.query("SELECT public.save_christmas_management_settings(2026, 2027, true, NULL, NULL, false) AS result"));
+  await assert.rejects(settings(a), { code: "42501" });
+  assert.equal((await settings(admin)).rows[0].result.submissionsOpen, false);
+  assert.equal((await asChristmasRole(localDb, "anon", null, (tx) =>
+    tx.query("SELECT public.get_christmas_active_year() AS year"))).rows[0].year, 2027);
+  console.log("Christmas local fixture SQL passed: administrator settings save with the existing member event access.");
+} finally {
+  await localDb.close();
 }
