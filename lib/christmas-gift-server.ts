@@ -17,11 +17,16 @@ type ChristmasRpc = {
   reset_christmas_draw: { Args: { p_year: number }; Returns: ChristmasDrawStatus };
   get_christmas_active_year: { Args: Record<PropertyKey, never>; Returns: number | null };
   get_christmas_event_years: { Args: Record<PropertyKey, never>; Returns: ChristmasEventYears };
-  manage_christmas_event_year: { Args: { p_year: number; p_activate: boolean }; Returns: ChristmasEventYears };
   get_christmas_event_settings: { Args: { p_year: number }; Returns: ChristmasEventSettings };
-  set_christmas_submissions_open: { Args: { p_year: number; p_submissions_open: boolean }; Returns: ChristmasEventSettings };
-  update_christmas_event_settings: {
-    Args: { p_year: number; p_enabled: boolean; p_event_starts_at: string | null; p_event_ends_at: string | null };
+  save_christmas_management_settings: {
+    Args: {
+      p_expected_year: number;
+      p_year: number;
+      p_enabled: boolean;
+      p_event_starts_at: string | null;
+      p_event_ends_at: string | null;
+      p_submissions_open: boolean;
+    };
     Returns: ChristmasEventSettings;
   };
 };

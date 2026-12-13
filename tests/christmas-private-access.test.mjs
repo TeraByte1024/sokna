@@ -143,21 +143,81 @@ test("the gifts page keeps the administrator form available and only enables eli
 });
 
 test("both administrator menus expose events when the administrator can use the direct route", async () => {
-  for (const allowed of [true, false]) {
-    const { getChristmasGiftClient } = fixture({ admin: true, allowed });
+  for (const [options, hasAccess] of [
+    [{ admin: true, allowed: true }, true],
+    [{ nodeEnv: "development", admin: true, allowed: true }, true],
+    [{ nodeEnv: "development", admin: true, allowed: false }, false],
+    [{ nodeEnv: "development", admin: true, allowed: true, host: "external.example" }, false],
+    [{ admin: true, allowed: false }, false],
+  ]) {
+    const { getChristmasAdminAccess } = fixture(options);
     const dependencies = {
-      "next/navigation": { usePathname: () => "/admin/events/christmas" },
+      "next/navigation": {
+        usePathname: () => "/admin/events/christmas",
+        notFound() { throw new Error("not found"); },
+      },
       "@/components/site-layout": {
         SiteLayout: ({ headerLeading, children }) => createElement("main", null, headerLeading, children),
       },
       "@/lib/auth-admin": { getIsAdmin: async () => true },
-      "@/lib/christmas-gift-server": { getChristmasGiftClient },
+      "@/lib/christmas-gift-server": { getChristmasAdminAccess },
     };
     const { default: AdminLayout } = loadTs("app/admin/layout.tsx", dependencies);
+    const { default: EventsLayout } = loadTs("app/admin/events/layout.tsx", dependencies);
     const markup = renderToStaticMarkup(await AdminLayout({ children: null }));
-    assert.equal(markup.match(/href="\/admin\/events"/g)?.length ?? 0, allowed ? 2 : 0);
-    assert.equal(markup.match(/href="\/admin\/events\/christmas"/g)?.length ?? 0, allowed ? 2 : 0);
-    assert.equal(markup.match(/aria-current="page"/g)?.length ?? 0, allowed ? 2 : 0);
+    assert.equal(markup.match(/href="\/admin\/events"/g)?.length ?? 0, hasAccess ? 2 : 0);
+    assert.equal(markup.match(/href="\/admin\/events\/christmas"/g)?.length ?? 0, hasAccess ? 2 : 0);
+    assert.equal(markup.match(/aria-current="page"/g)?.length ?? 0, hasAccess ? 2 : 0);
     assert.equal(markup.match(/href="\/admin\/gigs"/g)?.length ?? 0, 2);
+    if (hasAccess) assert.equal(await EventsLayout({ children: "event content" }), "event content");
+    else await assert.rejects(EventsLayout({ children: "event content" }), /not found/);
+  }
+});
+
+test("localhost administrators can browse live event settings while mutation controls and actions are blocked", async () => {
+  for (const [options, readOnly] of [
+    [{ nodeEnv: "development", admin: true, allowed: true }, true],
+    [{ nodeEnv: "development", admin: true, local: true }, false],
+    [{ admin: true, allowed: true }, false],
+  ]) {
+    const server = fixture(options);
+    const dependencies = {
+      "next/navigation": { useRouter: () => ({ refresh() {}, push() {} }) },
+      "@/lib/auth-admin": { getIsAdmin: async () => true },
+      "@/lib/christmas-gift-server": server,
+      "@/components/christmas-gift-exchange.module.css": { postcardPaper: "shared-paper", postcardPalette: "shared-palette" },
+      "./christmas-gift-exchange.module.css": {},
+      "@/components/christmas-landing-decoration": { ChristmasSnow: () => null, ChristmasTree: () => null },
+      "./christmas-draw-panel.module.css": { postcard: "postcard", settingsPanel: "settings-panel" },
+      "@/components/admin/christmas-draw-result": { ChristmasDrawResult: () => null },
+    };
+    assert.equal((await server.getChristmasAdminAccess()).readOnly, readOnly);
+    const { default: Page } = loadTs("app/admin/events/christmas/page.tsx", dependencies);
+    const html = renderToStaticMarkup(await Page());
+    assert.equal(html.includes("뽑기 현황을 읽기 전용으로 표시합니다"), readOnly);
+    assert.match(html, /class="shared-paper postcard"/);
+    assert.match(html, /<dialog[^>]+class="settings-panel"/);
+    assert.match(html, /Goodbye/);
+    assert.doesNotMatch(html, /뽑은 곡|남은 곡|연도 추가/);
+    for (const label of ["설정", "뽑기", "초기화", "새로고침"]) {
+      const control = [...html.matchAll(/<button\b([^>]*)>(.*?)<\/button>/gs)].find(([, , content]) => content.replace(/<[^>]*>/g, "") === label);
+      assert.ok(control, label);
+      assert.equal(control[1].includes('disabled=""'), readOnly && ["뽑기", "초기화"].includes(label), label);
+    }
+    const { ChristmasEventForm } = loadTs("components/admin/christmas-event-form.tsx", dependencies);
+    const { client } = await server.getChristmasAdminAccess();
+    const { data: initialSettings } = await client.rpc("get_christmas_event_settings");
+    const settingsHtml = renderToStaticMarkup(createElement(ChristmasEventForm, { year: 2026, initialSettings, readOnly, onSaved() {} }));
+    assert.equal(/<fieldset[^>]*disabled/.test(settingsHtml), readOnly);
+    assert.match(settingsHtml, /name="year"/);
+    assert.equal(settingsHtml.match(/role="switch"/g)?.length, 2);
+    if (!readOnly) continue;
+    const { saveChristmasEventSettings, pickChristmasGift, resetChristmasDraw } = loadTs("app/admin/events/christmas/actions.ts", dependencies);
+    assert.equal((await saveChristmasEventSettings(2026, new FormData())).ok, false);
+    assert.equal((await pickChristmasGift(2026)).ok, false);
+    assert.equal((await resetChristmasDraw(2026)).ok, false);
+    assert.ok(server.checks.includes("get_christmas_event_settings"));
+    assert.ok(server.checks.includes("get_christmas_draw_status"));
+    assert.ok(server.checks.every(name => !/^(save|update|pick|reset)_/.test(name)));
   }
 });

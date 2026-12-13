@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowUpRight, Gift, Share2 } from "lucide-react";
+import { ArrowUpRight, Share2 } from "lucide-react";
 import { toast } from "sonner";
-import { ChristmasVideoPlayer } from "@/components/christmas-video-player";
 import { Button } from "@/components/ui/button";
 import { christmasVideoUrl, type ChristmasRecommendation } from "@/lib/christmas-gifts";
-import styles from "@/components/christmas-gift-exchange.module.css";
+import paper from "@/components/christmas-gift-exchange.module.css";
+import styles from "./christmas-draw-panel.module.css";
 
-export function ChristmasDrawResult({ gift, themed }: { gift: ChristmasRecommendation; themed: boolean }) {
+export function ChristmasDrawResult({ gift }: { gift: ChristmasRecommendation }) {
   const link = christmasVideoUrl(gift.videoId);
 
   async function shareGift() {
@@ -28,25 +28,23 @@ export function ChristmasDrawResult({ gift, themed }: { gift: ChristmasRecommend
   }
 
   return (
-    <div className="space-y-3 sm:space-y-4">
-      <div className="flex items-center gap-2.5 sm:gap-3">
-        <span className={`grid size-9 place-items-center rounded-xl sm:size-10 ${themed ? "bg-amber-100 text-amber-950 dark:bg-amber-900 dark:text-amber-100" : "bg-muted text-foreground"}`}><Gift className="size-5" aria-hidden="true" /></span>
-        <h2 className="text-xl font-extrabold tracking-tight">뽑은 추천곡</h2>
-      </div>
-      <div className={`relative aspect-video overflow-hidden rounded-xl bg-[#161b2b] ${themed ? styles.coverFrame : ""}`}>
-        <ChristmasVideoPlayer
-          key={gift.videoId}
-          videoId={gift.videoId}
+    <article className={`${paper.postcardPaper} ${styles.result} space-y-4`}>
+      <h2>뽑은 추천곡</h2>
+      <figure className={`${paper.postcardPhoto} max-w-xl`}>
+        <iframe
+          className={paper.photoMedia}
           title="뽑은 추천곡 유튜브 플레이어"
-          sizes="(min-width: 576px) 410px, 100vw"
-          playButtonClassName={themed ? styles.goldButton : "bg-background text-foreground shadow"}
+          src={`https://www.youtube-nocookie.com/embed/${gift.videoId}`}
+          loading="lazy"
+          allow="encrypted-media; picture-in-picture"
+          allowFullScreen
         />
-      </div>
-      {gift.message && <blockquote className={`whitespace-pre-wrap rounded-r-xl px-3.5 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] sm:px-4 ${themed ? styles.message : "border-s-2 bg-muted"}`}>{gift.message}</blockquote>}
+      </figure>
+      {gift.message && <blockquote className={`${styles.resultMessage} whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]`}>{gift.message}</blockquote>}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <Button asChild size="sm" variant="outline" className="min-h-11 gap-1.5 px-2 sm:min-h-8 sm:px-3"><a href={link} target="_blank" rel="noreferrer">유튜브 바로가기<ArrowUpRight className="max-sm:!size-3.5" aria-hidden="true" /></a></Button>
         <Button size="sm" variant="outline" className="min-h-11 sm:min-h-8" onClick={shareGift}><Share2 aria-hidden="true" />공유하기</Button>
       </div>
-    </div>
+    </article>
   );
 }

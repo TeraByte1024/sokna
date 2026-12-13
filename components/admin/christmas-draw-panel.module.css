@@ -1,0 +1,279 @@
+.workspace {
+  display: grid;
+  align-items: start;
+  gap: 1.2rem;
+}
+
+.postcard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: .45rem;
+}
+
+.illustration .sack {
+  width: min(100%, 6.4rem);
+  margin: .85rem auto 0;
+}
+
+.illustration .sack::after { content: none; }
+
+.sack .sackHat {
+  inset: -39% 61% auto 8%;
+  height: 49%;
+  transform: scaleX(-1) rotate(23deg);
+}
+
+.sackGift {
+  position: absolute;
+  inset: 46% 37% auto auto;
+  width: 27%;
+  height: 33%;
+  color: #ffe2a9;
+}
+
+.letter {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  margin-top: .5rem;
+  padding: 1rem clamp(.75rem, 3.5vw, 2.3rem) 1.2rem;
+  border-top: 1px dashed var(--letter-rule);
+}
+
+.letterHead {
+  display: flex;
+  min-height: 3rem;
+  justify-content: space-between;
+  gap: .5rem;
+  align-items: flex-start;
+}
+
+.postage {
+  position: relative;
+  margin-inline-start: .85rem;
+  pointer-events: none;
+}
+
+.letterCopy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: .38rem;
+  justify-content: center;
+  padding: .35rem 0 1.15rem;
+}
+
+.letterCopy h2 {
+  font-size: clamp(1.5rem, 3.3vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -.055em;
+  line-height: 1.15;
+  word-break: keep-all;
+}
+
+.letterCopy > p,
+.feedback,
+.error {
+  color: var(--letter-note);
+  font-size: .8rem;
+  line-height: 1.5;
+}
+
+.letterCopy .total { font-weight: 600; }
+.error { color: var(--letter-error); }
+.feedback, .error { margin-top: .7rem; }
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr .8fr 1fr;
+  gap: .4rem;
+  border-top: 1px solid var(--letter-rule);
+  padding-top: .95rem;
+}
+
+.actions button, .letter .settingsTrigger {
+  min-width: 0;
+  min-height: 2.75rem;
+  gap: .36rem;
+  padding-inline: .55rem;
+  border-radius: .45rem;
+  font-size: .8rem;
+}
+
+.actions button:not(.drawButton), .letter .settingsTrigger {
+  border: 1px solid var(--paper-edge);
+  background: var(--paper);
+  color: var(--letter-accent);
+}
+
+.actions button:not(.drawButton):hover, .letter .settingsTrigger:hover { background: var(--paper-glow); }
+
+.settingsPanel {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - 4rem);
+  margin: 0;
+  overflow: auto;
+  padding: 0;
+  border: 1px solid var(--paper-edge);
+  border-bottom: 0;
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: var(--paper);
+  color: var(--letter-ink);
+  box-shadow: 0 -10px 40px #36282838;
+}
+
+.settingsPanel::backdrop { background: #14241d82; }
+:global(body):has(.settingsPanel:modal) { overflow: hidden; }
+
+.settingsPanel::before {
+  position: absolute;
+  inset: .5rem calc(50% - 1rem) auto;
+  height: .25rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--letter-note) 35%, transparent);
+  content: "";
+}
+
+.settingsHeader {
+  display: flex;
+  min-height: 3.8rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: .38rem 1.15rem 0;
+  border-bottom: 1px dashed var(--letter-rule);
+  background: color-mix(in srgb, var(--paper-glow) 55%, var(--paper));
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.settingsHeader button { width: 2.75rem; height: 2.75rem; }
+.settingsForm { padding-inline: 1.2rem; }
+.settingsFields { min-width: 0; padding-block: .8rem; }
+
+.yearField,
+.toggleRow {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+}
+
+.settingsFields:disabled .toggleRow { cursor: default; }
+
+.yearInput {
+  display: flex;
+  min-height: 2.25rem;
+  align-items: center;
+  border: 1px solid var(--paper-edge);
+  border-radius: .45rem;
+  background: color-mix(in srgb, var(--paper-glow) 35%, var(--paper));
+  font-size: .82rem;
+}
+
+.yearInput input {
+  width: 4rem;
+  padding-inline: .35rem;
+  background: transparent;
+  text-align: right;
+  font-weight: 700;
+}
+
+.yearInput span { padding-inline: .15rem .55rem; color: var(--letter-note); }
+.yearInput:focus-within { outline: 2px solid var(--letter-accent); outline-offset: 2px; }
+.yearInput input:focus { outline: 0; }
+
+.toggleRow {
+  border-top: 1px solid var(--paper-edge);
+  cursor: pointer;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.switchTrack {
+  position: relative;
+  flex: 0 0 2.2rem;
+  height: 1.2rem;
+  border-radius: 999px;
+  background: hsl(var(--muted-foreground) / .3);
+}
+
+.switchTrack::after {
+  position: absolute;
+  inset: .15rem auto auto .15rem;
+  width: .9rem;
+  height: .9rem;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 2px #26332633;
+  content: "";
+}
+
+.toggleRow input:checked + .switchTrack { background: #873b3d; }
+.toggleRow input:checked + .switchTrack::after { transform: translateX(1rem); }
+.toggleRow input:focus-visible + .switchTrack { outline: 2px solid var(--letter-accent); outline-offset: 2px; }
+
+.settingsFields input[type="datetime-local"] {
+  border-color: var(--paper-edge);
+  background: var(--paper);
+}
+
+.settingsFooter {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: .6rem;
+  padding: .72rem 0 calc(.72rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px dashed var(--letter-rule);
+  background: var(--paper);
+}
+
+.settingsFooter .saveButton { min-height: 2.75rem; }
+.result { padding: clamp(1.15rem, 4vw, 1.75rem); }
+.result h2 { font-size: 1.3rem; font-weight: 750; }
+.resultMessage { border-inline-start: 2px solid var(--letter-rule); padding-inline-start: .85rem; }
+
+@media (min-width: 850px) {
+  .postcard {
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: .75rem;
+    padding: .7rem;
+  }
+
+  .postcard > .illustration {
+    min-height: 19.25rem;
+    padding: 1.6rem .85rem 1rem;
+  }
+
+  .illustration .sack { width: min(100%, 8rem); margin: 1rem auto .7rem; }
+  .letter {
+    margin-top: 0;
+    padding: 1.45rem;
+    border-top: 0;
+    border-inline-start: 1px dashed var(--letter-rule);
+  }
+  .actions { display: flex; flex-wrap: wrap; }
+  .actions button { padding-inline: .8rem; }
+}
+
+@media (min-width: 1024px) {
+  .workspace:has(> .settingsPanel[open]) {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+  }
+
+  .settingsPanel:not(:modal) {
+    position: static;
+    max-height: none;
+    border-bottom: 1px solid var(--paper-edge);
+    border-radius: .6rem;
+    box-shadow: 0 .45rem 1.15rem -.94rem #263d2f58;
+  }
+
+  .settingsPanel::before { content: none; }
+  .settingsHeader { min-height: 3.55rem; padding-top: 0; }
+  .settingsFooter { position: static; justify-items: end; }
+  .settingsFooter .saveButton { min-height: 2.25rem; }
+}

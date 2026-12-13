@@ -238,10 +238,10 @@ test("Christmas settings interpret Seoul time and validate the member event wind
   const { readChristmasEventSettings } = loadTs("lib/christmas-event-settings.ts");
   const form = new FormData();
   for (const [name, value] of Object.entries({
-    enabled: "on", eventStartsAt: "2026-12-19T14:00", eventEndsAt: "2026-12-31T23:59",
+    year: "2027", enabled: "on", eventStartsAt: "2026-12-19T14:00", eventEndsAt: "2026-12-31T23:59",
   })) form.set(name, value);
   assert.deepEqual(readChristmasEventSettings(form), { ok: true, settings: {
-    enabled: true, eventStartsAt: "2026-12-19T05:00:00.000Z", eventEndsAt: "2026-12-31T14:59:00.000Z",
+    year: 2027, enabled: true, submissionsOpen: false, eventStartsAt: "2026-12-19T05:00:00.000Z", eventEndsAt: "2026-12-31T14:59:00.000Z",
   } });
   form.set("eventEndsAt", "2026-12-19T13:59");
   assert.match(readChristmasEventSettings(form).error, /운영 종료/);
@@ -268,28 +268,37 @@ test("Christmas member submissions carry the year of the form and refresh when r
   assert.deepEqual(calls, [["save_christmas_gift", { p_year: 2027, p_video_id: "dQw4w9WgXcQ", p_message: "추천 메시지" }]]);
 });
 
-test("Christmas admin controls send the selected management year to each mutation", async () => {
+test("Christmas admin settings save together and draw controls reject a stale event year", async () => {
   const calls = [];
-  const { setChristmasSubmissionsOpen, saveChristmasEventYear, pickChristmasGift, resetChristmasDraw } = loadTs("app/admin/events/christmas/actions.ts", {
+  let databaseError = null;
+  const { saveChristmasEventSettings, pickChristmasGift, resetChristmasDraw } = loadTs("app/admin/events/christmas/actions.ts", {
     "next/cache": { revalidatePath: () => {} },
     "@/lib/auth-admin": { getIsAdmin: async () => true },
-    "@/lib/christmas-gift-server": { getChristmasGiftClient: async () => ({
-      rpc: async (...args) => {
-        calls.push(args);
-        return { data: {}, error: null };
-      },
-    }) },
+    "@/lib/christmas-gift-server": {
+      getChristmasManagementYear: async () => 2026,
+      getChristmasGiftClient: async () => ({
+        rpc: async (...args) => {
+          calls.push(args);
+          return { data: {}, error: databaseError };
+        },
+      }),
+    },
   });
-  assert.equal((await setChristmasSubmissionsOpen(2027, false)).ok, true);
-  assert.equal((await saveChristmasEventYear(2028, false)).ok, true);
-  assert.equal((await saveChristmasEventYear(2028, true)).ok, true);
-  assert.equal((await pickChristmasGift(2027)).ok, true);
+  const form = new FormData();
+  for (const [name, value] of Object.entries({ year: "2028", enabled: "on", eventStartsAt: "", eventEndsAt: "" })) form.set(name, value);
+  assert.equal((await saveChristmasEventSettings(2026, form)).ok, true);
+  assert.equal((await pickChristmasGift(2027)).ok, false);
+  assert.equal((await pickChristmasGift(2026)).ok, true);
   assert.equal((await resetChristmasDraw(2026)).ok, true);
   assert.deepEqual(calls, [
-    ["set_christmas_submissions_open", { p_year: 2027, p_submissions_open: false }],
-    ["manage_christmas_event_year", { p_year: 2028, p_activate: false }],
-    ["manage_christmas_event_year", { p_year: 2028, p_activate: true }],
-    ["pick_christmas_gift", { p_year: 2027 }],
+    ["save_christmas_management_settings", {
+      p_expected_year: 2026, p_year: 2028, p_enabled: true, p_event_starts_at: null, p_event_ends_at: null, p_submissions_open: false,
+    }],
+    ["pick_christmas_gift", { p_year: 2026 }],
     ["reset_christmas_draw", { p_year: 2026 }],
   ]);
+  databaseError = { code: "40001" };
+  const stale = await saveChristmasEventSettings(2026, form);
+  assert.equal(stale.ok, false);
+  assert.match(stale.message, /이벤트 연도가 변경/);
 });

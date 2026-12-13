@@ -1,11 +1,16 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ChevronRight, Gift } from "lucide-react";
 import { AdminPageHeading } from "@/components/admin/admin-page-heading";
-import { getChristmasEventVisibility } from "@/lib/christmas-gift-server";
+import { getChristmasAdminAccess } from "@/lib/christmas-gift-server";
+import { isChristmasYear } from "@/lib/christmas-gifts";
 import { ADMIN_CHRISTMAS_PATH } from "@/lib/holiday-preview";
 
 export default async function AdminEventsPage() {
-  const visible = await getChristmasEventVisibility();
+  const access = await getChristmasAdminAccess();
+  if (!access) notFound();
+  const { data, error } = await access.client.rpc("get_christmas_active_year");
+  const visible = !error && isChristmasYear(data);
 
   return (
     <div className="space-y-5">

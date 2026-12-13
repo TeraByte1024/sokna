@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { asChristmasRole, members, openChristmasDatabase } from "../tests/fixtures/christmas-db.mjs";
+import { asChristmasRole, members, openChristmasDatabase, prepareChristmasManagementFixture } from "../tests/fixtures/christmas-db.mjs";
 import { loadTs } from "../tests/helpers/load-ts.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -30,10 +30,11 @@ const rpcSql = new Map([
   ["get_christmas_event_visibility", ["SELECT public.get_christmas_event_visibility($1) AS data", ["p_year"]]],
   ["get_christmas_active_year", ["SELECT public.get_christmas_active_year() AS data", []]],
   ["get_christmas_event_years", ["SELECT public.get_christmas_event_years() AS data", []]],
-  ["manage_christmas_event_year", ["SELECT public.manage_christmas_event_year($1, $2) AS data", ["p_year", "p_activate"]]],
   ["get_christmas_event_settings", ["SELECT public.get_christmas_event_settings($1) AS data", ["p_year"]]],
-  ["update_christmas_event_settings", ["SELECT public.update_christmas_event_settings($1, $2, $3, $4) AS data", ["p_year", "p_enabled", "p_event_starts_at", "p_event_ends_at"]]],
-  ["set_christmas_submissions_open", ["SELECT public.set_christmas_submissions_open($1, $2) AS data", ["p_year", "p_submissions_open"]]],
+  ["save_christmas_management_settings", [
+    "SELECT public.save_christmas_management_settings($1, $2, $3, $4, $5, $6) AS data",
+    ["p_expected_year", "p_year", "p_enabled", "p_event_starts_at", "p_event_ends_at", "p_submissions_open"],
+  ]],
 ]);
 
 function authUser(member) {
@@ -84,6 +85,7 @@ const db = await openChristmasDatabase(dbDir).catch((error) => {
   throw error;
 });
 try {
+  await prepareChristmasManagementFixture(db);
   await db.exec(`CREATE SCHEMA IF NOT EXISTS christmas_local;
     CREATE TABLE IF NOT EXISTS christmas_local.launch_initialized (id boolean PRIMARY KEY DEFAULT true CHECK(id))`);
   const { rows: [lifecycle] } = await db.query(`SELECT EXISTS (SELECT 1 FROM christmas_local.launch_initialized) AS launched,

@@ -4,11 +4,11 @@ import { SiteHeaderClient } from "@/components/site-header-client";
 import { AdminMenuDrawer } from "@/components/admin/admin-nav";
 import { Spinner } from "@/components/ui/loading-indicator";
 import { getIsAdmin } from "@/lib/auth-admin";
-import { getChristmasGiftClient } from "@/lib/christmas-gift-server";
+import { getChristmasAdminAccess } from "@/lib/christmas-gift-server";
 
 async function AdminHeaderMenu({ adminPage }: { adminPage?: boolean }) {
   if (!adminPage && !(await getIsAdmin())) return null;
-  return <AdminMenuDrawer showEvents={(await getChristmasGiftClient()) !== null} />;
+  return <AdminMenuDrawer showEvents={(await getChristmasAdminAccess()) !== null} />;
 }
 
 export function SiteHeader({ adminPage, christmasLogo, leading }: { adminPage?: boolean; christmasLogo?: boolean; leading?: React.ReactNode }) {

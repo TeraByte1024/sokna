@@ -3,11 +3,11 @@ import { AdminMenuDrawer, AdminNav } from "@/components/admin/admin-nav";
 import { SiteLayout } from "@/components/site-layout";
 import { PageContainer } from "@/components/page-container";
 import { getIsAdmin } from "@/lib/auth-admin";
-import { getChristmasGiftClient } from "@/lib/christmas-gift-server";
+import { getChristmasAdminAccess } from "@/lib/christmas-gift-server";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   if (!(await getIsAdmin())) redirect("/");
-  const showEvents = (await getChristmasGiftClient()) !== null;
+  const showEvents = (await getChristmasAdminAccess()) !== null;
 
   return (
     <SiteLayout adminPage headerLeading={<AdminMenuDrawer showEvents={showEvents} />}>
