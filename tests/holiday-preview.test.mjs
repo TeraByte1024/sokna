@@ -1,0 +1,295 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { NextRequest } from "next/server.js";
+import { renderToStaticMarkup } from "react-dom/server";
+import { loadTs } from "./helpers/load-ts.mjs";
+
+function setup(env) {
+  let sessionChecks = 0;
+  const { updateSession } = loadTs("lib/supabase/proxy.ts", {
+    "@supabase/ssr": {
+      createServerClient: () => {
+        sessionChecks++;
+        return { auth: { getClaims: async () => ({ data: null }) } };
+      },
+    },
+  }, { process: { env: {
+    NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55491",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "test-key",
+    ...env,
+  } } });
+  return { updateSession, getSessionChecks: () => sessionChecks };
+}
+
+function request(path, host) {
+  return new NextRequest(`http://127.0.0.1:3085${path}`, { headers: { host } });
+}
+
+const previousPreviewPaths = [
+  ["/event/christmas/landing", "/"],
+  ["/dev/christmas", "/"],
+  ["/dev/holiday-preview?season=christmas", "/"],
+  ["/christmas/app-icon?size=192&v=2", "/event/christmas/app-icon?size=192&v=2"],
+];
+const previousGiftPaths = ["/christmas", "/christmas/gifts", "/event/christmas/gifts"];
+
+test("the preview route stays closed outside an opted-in local development server", async () => {
+  for (const [env, host] of [
+    [{ NODE_ENV: "production", SOKNA_HOLIDAY_PREVIEW: "1" }, "127.0.0.1:3085"],
+    [{ NODE_ENV: "development" }, "127.0.0.1:3085"],
+    [{ NODE_ENV: "development", SOKNA_HOLIDAY_PREVIEW: "1" }, "preview.example.test"],
+  ]) {
+    const { updateSession, getSessionChecks } = setup(env);
+    for (const path of ["/event/christmas/app-icon?size=192", ...previousPreviewPaths.map(([path]) => path)]) {
+      const response = await updateSession(request(path, host));
+      assert.equal(response.status, 404);
+      assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+    }
+    for (const path of ["/admin/events", "/admin/events/christmas", "/event/christmas"]) {
+      const response = await updateSession(request(path, host));
+      assert.equal(response.status, host === "preview.example.test" ? 404 : 200);
+      assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+      assert.equal(response.headers.get("X-Robots-Tag"), "noindex, nofollow");
+    }
+    for (const path of previousGiftPaths) {
+      const legacyGifts = await updateSession(request(path, host));
+      assert.equal(legacyGifts.status, host === "preview.example.test" ? 404 : 307);
+      if (legacyGifts.status === 307) assert.equal(new URL(legacyGifts.headers.get("Location")).pathname, "/event/christmas");
+    }
+    assert.equal(getSessionChecks(), 0);
+  }
+});
+
+test("the manifest keeps the splash background green and lists snowy icons only for the Christmas theme", async () => {
+  for (const christmas of [true, false]) {
+    const { default: manifest } = loadTs("app/manifest.ts", {
+      "@/lib/christmas-gift-server": { getChristmasThemeEnabled: async () => christmas },
+    });
+    const result = await manifest();
+    assert.equal(result.id, "/");
+    assert.equal(result.start_url, "/");
+    assert.equal(result.background_color, "#344B39");
+    assert.equal(result.theme_color, "#344B39");
+    assert.deepEqual(result.icons, christmas ? [
+      { src: "/event/christmas/app-icon?size=192&v=2", sizes: "192x192", type: "image/png" },
+      { src: "/event/christmas/app-icon?size=512&v=2", sizes: "512x512", type: "image/png" },
+    ] : [{ src: "/logos/logo_app_icon.png", sizes: "684x684", type: "image/png" }]);
+  }
+});
+
+test("the page metadata changes the Apple icon while leaving the original file-based tab icon in use", async () => {
+  for (const christmas of [true, false]) {
+    const { generateMetadata } = loadTs("app/layout.tsx", {
+      "next/font/google": { Geist: () => ({ className: "mock-font" }) },
+      "next-themes": { ThemeProvider: () => null },
+      "@/components/ui/sonner": { Toaster: () => null },
+      "@/components/site-session-effects": { SiteSessionEffects: () => null },
+      "@/lib/christmas-gift-server": { getChristmasThemeEnabled: async () => christmas },
+      "./globals.css": {},
+    });
+    const { icons } = await generateMetadata();
+    assert.deepEqual(icons, { apple: christmas ? "/event/christmas/app-icon?size=192&v=2" : "/logos/logo_app_icon.png" });
+  }
+});
+
+test("local preview bypasses Supabase while an existing route still checks the session", async () => {
+  const { updateSession, getSessionChecks } = setup({ NODE_ENV: "development", SOKNA_HOLIDAY_PREVIEW: "1" });
+  for (const host of ["localhost:3085", "127.0.0.1:3085", "[::1]:3085"]) {
+    const response = await updateSession(request("/event/christmas/app-icon", host));
+    assert.equal(response.headers.get("x-middleware-next"), "1");
+    assert.equal(response.headers.get("X-Robots-Tag"), "noindex, nofollow");
+  }
+  for (const [path, expected] of previousPreviewPaths) {
+    const previous = await updateSession(request(path, "127.0.0.1:3085"));
+    assert.equal(previous.status, 307);
+    const destination = new URL(previous.headers.get("Location"));
+    assert.equal(destination.pathname + destination.search, expected);
+    assert.equal(previous.headers.get("Cache-Control"), "private, no-store");
+  }
+  assert.equal(getSessionChecks(), 0);
+  const protectedRoute = await updateSession(request("/profile", "localhost:3085"));
+  assert.equal(protectedRoute.status, 307);
+  assert.equal(getSessionChecks(), 1);
+});
+
+test("the gift link follows event visibility and its decoration follows the saved theme preference", async () => {
+  const profile = { name: "테스트 부원", status: "approved", generation: 40, part: "기타" };
+  const query = {
+    select: () => query,
+    eq: () => query,
+    maybeSingle: async () => ({ data: profile }),
+  };
+
+  for (const [nodeEnv, host, visible, preference] of [
+    ["development", "localhost:3085", true, undefined],
+    ["development", "localhost:3085", true, "off"],
+    ["development", "preview.example.test", false, undefined],
+    ["production", "localhost:3085", false, undefined],
+  ]) {
+    const { AuthButton } = loadTs("components/auth-button.tsx", {
+      "next/headers": { headers: async () => new Headers({ host }), cookies: async () => ({ get: () => ({ value: preference }) }) },
+      "@/lib/supabase/server": {
+        createClient: async () => ({
+          auth: { getClaims: async () => ({ data: { claims: { sub: "member" } } }) },
+          from: () => query,
+          rpc: async () => ({ data: 2026, error: null }),
+        }),
+      },
+      "@/lib/auth-admin": { getIsAdmin: async () => false },
+      "@/lib/notifications": { getUnreadNotificationCount: async () => 0 },
+      "./user-profile-menu": { UserProfileMenu: () => null },
+      "./logout-button": { LogoutButton: () => null },
+      "./notification-menu": { NotificationMenu: () => "[notifications]" },
+      "./christmas-gift-button": { ChristmasGiftButton: ({ themed }) => `[gift:${themed}]` },
+    }, { process: { env: { NODE_ENV: nodeEnv, SOKNA_HOLIDAY_PREVIEW: "1", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55493" } } });
+
+    const html = renderToStaticMarkup(await AuthButton());
+    assert.match(html, /\[notifications\]/);
+    if (visible) assert.ok(html.includes(`[gift:${preference !== "off"}][notifications]`));
+    else assert.doesNotMatch(html, /\[gift:/);
+  }
+});
+
+test("the shared header and footer use the Christmas wordmark only in local preview", async () => {
+  for (const [nodeEnv, host, decorated, preference] of [
+    ["development", "127.0.0.1:3085", true],
+    ["development", "127.0.0.1:3085", false, "off"],
+    ["development", "preview.example.test", false],
+    ["production", "127.0.0.1:3085", false],
+  ]) {
+    const { SiteLayout } = loadTs("components/site-layout.tsx", {
+      "next/headers": { headers: async () => new Headers({ host }), cookies: async () => ({ get: () => ({ value: preference }) }) },
+      "@/components/site-header": { SiteHeader: ({ christmasLogo }) => `header:${christmasLogo}` },
+      "@/components/site-footer": { SiteFooter: ({ christmasLogo }) => `footer:${christmasLogo}` },
+      "@/lib/supabase/server": { createClient: async () => ({ rpc: async () => ({ data: 2026, error: null }) }) },
+    }, { process: { env: { NODE_ENV: nodeEnv, SOKNA_HOLIDAY_PREVIEW: "1", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55493" } } });
+
+    const html = renderToStaticMarkup(await SiteLayout({ children: "content" }));
+    assert.ok(html.includes(`header:${decorated}`));
+    assert.ok(html.includes(`footer:${decorated}`));
+  }
+});
+
+test("the browser theme preference can be saved wherever the landing toggle is available", async () => {
+  for (const theme of [null, false, true]) {
+    const writes = [];
+    const { setChristmasThemePreference } = loadTs("app/profile/christmas-theme-actions.ts", {
+      "next/headers": { cookies: async () => ({ set: (...args) => writes.push(args) }) },
+      "@/lib/christmas-gift-server": {
+        getChristmasLandingTheme: async () => theme,
+      },
+    });
+    assert.equal(await setChristmasThemePreference("off"), false);
+    assert.equal(await setChristmasThemePreference(false), theme !== null);
+    assert.equal(await setChristmasThemePreference(true), theme !== null);
+    assert.deepEqual(writes.map(([name, value]) => [name, value]), theme !== null ? [
+      ["sokna_christmas_theme", "off"], ["sokna_christmas_theme", "on"],
+    ] : []);
+  }
+});
+
+test("the landing theme is a local preference independent of event submission access", async () => {
+  for (const [nodeEnv, host, fixture, allowed, visible, preference, expected] of [
+    ["development", "localhost:3085", true, false, true, undefined, true],
+    ["development", "localhost:3085", true, false, false, undefined, false],
+    ["development", "localhost:3085", true, false, false, "on", true],
+    ["development", "localhost:3085", true, false, true, "off", false],
+    ["development", "localhost:3000", false, true, true, undefined, false],
+    ["development", "localhost:3000", false, true, false, "on", true],
+    ["development", "localhost:3000", false, false, true, "on", null],
+    ["development", "external.example", false, true, true, "on", null],
+    ["production", "localhost:3000", false, true, true, "on", null],
+  ]) {
+    const { getChristmasLandingTheme } = loadTs("lib/christmas-gift-server.ts", {
+      react: { cache: (fn) => fn },
+      "next/headers": { headers: async () => new Headers({ host }), cookies: async () => ({ get: () => ({ value: preference }) }) },
+      "@/lib/holiday-preview-request": { canViewHolidayPreviewRequest: async () => fixture },
+      "@/lib/auth-admin": { getIsAdmin: async () => allowed },
+      "@/lib/supabase/server": {
+        createClient: async () => ({
+          rpc: async (name) => ({ data: name === "can_access_christmas_private_test" ? allowed : visible ? 2026 : null }),
+        }),
+      },
+    }, {
+      process: { env: { NODE_ENV: nodeEnv, NEXT_PUBLIC_SUPABASE_URL: fixture ? "http://127.0.0.1:55493" : "https://project.supabase.co" } },
+    });
+    assert.equal(await getChristmasLandingTheme(), expected, [nodeEnv, host, fixture, allowed, visible, preference].join(", "));
+  }
+});
+
+test("gift recommendations accept YouTube video URLs and the feature refuses a shared database URL", () => {
+  const { parseChristmasVideoId } = loadTs("lib/christmas-gifts.ts");
+  const { isLocalChristmasDatabase } = loadTs("lib/holiday-preview.ts");
+  const id = "E8gmARGvPlI";
+  for (const url of [
+    `https://youtu.be/${id}?si=example`, `https://m.youtube.com/watch?t=15&v=${id}`,
+    `https://www.youtube.com/shorts/${id}`, `https://www.youtube.com/embed/${id}`,
+  ]) assert.equal(parseChristmasVideoId(url), id);
+  for (const url of [
+    `https://youtube.com.example.test/watch?v=${id}`, `https://youtube.com@example.test/watch?v=${id}`,
+    `https://example.test/?next=https://youtu.be/${id}`, `https://youtu.be/${id}too-long`, `ftp://youtu.be/${id}`,
+  ]) assert.equal(parseChristmasVideoId(url), null);
+  assert.equal(isLocalChristmasDatabase("http://127.0.0.1:54321"), true);
+  assert.equal(isLocalChristmasDatabase("http://[::1]:54321"), true);
+  assert.equal(isLocalChristmasDatabase("https://sokna.supabase.co"), false);
+});
+
+test("Christmas settings interpret Seoul time and validate the member event window", () => {
+  const { readChristmasEventSettings } = loadTs("lib/christmas-event-settings.ts");
+  const form = new FormData();
+  for (const [name, value] of Object.entries({
+    enabled: "on", eventStartsAt: "2026-12-19T14:00", eventEndsAt: "2026-12-31T23:59",
+  })) form.set(name, value);
+  assert.deepEqual(readChristmasEventSettings(form), { ok: true, settings: {
+    enabled: true, eventStartsAt: "2026-12-19T05:00:00.000Z", eventEndsAt: "2026-12-31T14:59:00.000Z",
+  } });
+  form.set("eventEndsAt", "2026-12-19T13:59");
+  assert.match(readChristmasEventSettings(form).error, /운영 종료/);
+  form.set("eventEndsAt", "");
+  assert.equal(readChristmasEventSettings(form).settings.eventEndsAt, null);
+  form.set("eventStartsAt", "2026-02-30T10:00");
+  assert.match(readChristmasEventSettings(form).error, /운영 시작/);
+});
+
+test("Christmas member submissions carry the year of the form and refresh when registration closes", async () => {
+  const calls = [];
+  const { saveChristmasGift } = loadTs("app/event/christmas/actions.ts", {
+    "@/lib/christmas-gift-server": { getChristmasSubmissionClient: async () => ({
+      rpc: async (...args) => {
+        calls.push(args);
+        return { error: { code: "P0001", message: "submissions_closed" } };
+      },
+    }) },
+  });
+  const form = new FormData();
+  form.set("youtube", "https://youtu.be/dQw4w9WgXcQ");
+  form.set("message", "  추천 메시지  ");
+  assert.deepEqual(await saveChristmasGift(2027, form), { ok: false, message: "추천곡 등록과 수정이 마감됐어요.", refresh: true });
+  assert.deepEqual(calls, [["save_christmas_gift", { p_year: 2027, p_video_id: "dQw4w9WgXcQ", p_message: "추천 메시지" }]]);
+});
+
+test("Christmas admin controls send the selected management year to each mutation", async () => {
+  const calls = [];
+  const { setChristmasSubmissionsOpen, saveChristmasEventYear, pickChristmasGift, resetChristmasDraw } = loadTs("app/admin/events/christmas/actions.ts", {
+    "next/cache": { revalidatePath: () => {} },
+    "@/lib/auth-admin": { getIsAdmin: async () => true },
+    "@/lib/christmas-gift-server": { getChristmasGiftClient: async () => ({
+      rpc: async (...args) => {
+        calls.push(args);
+        return { data: {}, error: null };
+      },
+    }) },
+  });
+  assert.equal((await setChristmasSubmissionsOpen(2027, false)).ok, true);
+  assert.equal((await saveChristmasEventYear(2028, false)).ok, true);
+  assert.equal((await saveChristmasEventYear(2028, true)).ok, true);
+  assert.equal((await pickChristmasGift(2027)).ok, true);
+  assert.equal((await resetChristmasDraw(2026)).ok, true);
+  assert.deepEqual(calls, [
+    ["set_christmas_submissions_open", { p_year: 2027, p_submissions_open: false }],
+    ["manage_christmas_event_year", { p_year: 2028, p_activate: false }],
+    ["manage_christmas_event_year", { p_year: 2028, p_activate: true }],
+    ["pick_christmas_gift", { p_year: 2027 }],
+    ["reset_christmas_draw", { p_year: 2026 }],
+  ]);
+});

@@ -3,14 +3,14 @@ import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { createClient } from "@/lib/supabase/server";
 import { getIsAdmin } from "@/lib/auth-admin";
-import { getChristmasManagementYear } from "@/lib/christmas-gift-server";
 import { getPendingMemberApplications, hasCompletedMemberProfile } from "@/lib/member-application";
 import { UserProfileMenu } from "./user-profile-menu";
 import { LogoutButton } from "./logout-button";
 import { NotificationMenu } from "./notification-menu";
-import { ChristmasGiftButton } from "./christmas-gift-button";
 import { getUnreadNotificationCount } from "@/lib/notifications";
+import { canUseLocalChristmasEvent, getChristmasEventVisibility, getChristmasGiftThemeEnabled, getChristmasManagementYear } from "@/lib/christmas-gift-server";
 import { cn } from "@/lib/utils";
+import { ChristmasGiftButton } from "./christmas-gift-button";
 import { ShieldAlert, ShieldCheck, Clock, Ticket, UserRound } from "lucide-react";
 
 function ReservationLink() {
@@ -42,16 +42,17 @@ export async function AuthButton() {
     );
   }
 
-  const [isAdmin, unreadNotificationCount] = await Promise.all([
+  const [isAdmin, unreadNotificationCount, localChristmas] = await Promise.all([
     getIsAdmin(),
     getUnreadNotificationCount(user.sub),
+    canUseLocalChristmasEvent(),
   ]);
   let pendingCount = 0;
   let userStatus: string | null = null;
   let hasCompletedProfile = false;
   let userName: string | null = null;
   let marketingOptIn = false;
-  let showChristmasGift = false;
+  let showAdminGift = false;
 
   if (user.sub) {
     const { data: userProfile } = await supabase
@@ -83,8 +84,12 @@ export async function AuthButton() {
       getChristmasManagementYear(),
     ]);
     pendingCount = (pendingApplications?.length ?? 0) + (pendingGigCount ?? 0);
-    showChristmasGift = christmasYear !== null;
+    showAdminGift = christmasYear !== null;
   }
+
+  const showLocalGift = localChristmas && userStatus === "approved" && await getChristmasEventVisibility();
+  const showChristmasGift = showAdminGift || showLocalGift;
+  const christmasTheme = !localChristmas || (showChristmasGift && await getChristmasGiftThemeEnabled());
 
   return (
     <div className={cn("flex items-center gap-2.5 text-xs sm:text-sm", showChristmasGift && "max-sm:gap-1.5")}>
@@ -109,13 +114,16 @@ export async function AuthButton() {
 
       {/* 미승인 사용자 상태 표시 */}
       {!isAdmin && userStatus === "pending" && hasCompletedProfile && (
-        <Badge variant="outline" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 gap-1 py-1">
-          <Clock className="w-3 h-3" />
-          승인 대기 중
+        <Badge variant="outline" title="승인 대기 중" className={cn(
+          "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 gap-1 py-1",
+          localChristmas && "max-sm:px-1.5",
+        )}>
+          <Clock className="w-3 h-3" aria-hidden="true" />
+          <span className={cn(localChristmas && "max-sm:sr-only")}>승인 대기 중</span>
         </Badge>
       )}
 
-      {showChristmasGift && <ChristmasGiftButton />}
+      {showChristmasGift && <ChristmasGiftButton themed={christmasTheme} />}
       <NotificationMenu key={user.sub} userId={user.sub} initialUnreadCount={unreadNotificationCount} />
       <ReservationLink />
       <Link

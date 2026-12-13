@@ -1,6 +1,11 @@
 import type { MetadataRoute } from "next";
+import { getChristmasThemeEnabled } from "@/lib/christmas-gift-server";
+import { christmasAppIconUrl } from "@/lib/holiday-preview";
 
-export default function manifest(): MetadataRoute.Manifest {
+const appThemeColor = "#344B39";
+
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const christmas = await getChristmasThemeEnabled();
   return {
     id: "/",
     name: "소리로 크는 나무",
@@ -10,9 +15,13 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#ffffff",
-    icons: [
+    background_color: appThemeColor,
+    theme_color: appThemeColor,
+    icons: christmas ? ([192, 512] as const).map((size) => ({
+      src: christmasAppIconUrl(size),
+      sizes: `${size}x${size}`,
+      type: "image/png",
+    })) : [
       {
         src: "/logos/logo_app_icon.png",
         sizes: "684x684",

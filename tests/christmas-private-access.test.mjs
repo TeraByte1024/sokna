@@ -4,19 +4,26 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadTs } from "./helpers/load-ts.mjs";
 
-function fixture({ nodeEnv = "production", admin = false, allowed = false, rpcError = null, local = false, managementYear = 2026 } = {}) {
+function fixture({
+  nodeEnv = "production", admin = false, allowed = false, rpcError = null, local = false, host = "localhost:3000",
+  managementYear = 2026, visibleYear = null, giftState = null, giftError = null,
+} = {}) {
   const checks = [];
   const client = {
+    auth: { getUser: async () => ({ data: { user: { id: "member" } } }) },
     rpc: async (name) => {
       checks.push(name);
       if (name === "get_christmas_event_years") return { data: { activeYear: managementYear, years: [managementYear] }, error: null };
-      if (name === "get_christmas_active_year") return { data: null, error: null };
+      if (name === "get_christmas_active_year") return { data: visibleYear, error: null };
+      if (name === "get_christmas_gift_state") return { data: giftState, error: giftError };
+      if (name === "get_christmas_event_settings") return { data: { visibleNow: false, enabled: true, submissionsOpen: true, eventStartsAt: null, eventEndsAt: null }, error: null };
+      if (name === "get_christmas_draw_status") return { data: { remaining: 2, drawn: 1, latestPick: null }, error: null };
       return { data: allowed, error: rpcError };
     },
   };
-  const { getChristmasGiftClient, getChristmasActiveYear, getChristmasManagementYear } = loadTs("lib/christmas-gift-server.ts", {
+  const { getChristmasAdminAccess, getChristmasGiftClient, getChristmasActiveYear, getChristmasManagementYear, getChristmasSubmissionClient, getChristmasSubmissionYear } = loadTs("lib/christmas-gift-server.ts", {
     react: { cache: (fn) => fn },
-    "next/headers": { cookies: async () => ({ get: () => undefined }) },
+    "next/headers": { cookies: async () => ({ get: () => undefined }), headers: async () => new Headers({ host }) },
     "@/lib/holiday-preview-request": { canViewHolidayPreviewRequest: async () => local },
     "@/lib/auth-admin": {
       getIsAdmin: async () => {
@@ -33,7 +40,7 @@ function fixture({ nodeEnv = "production", admin = false, allowed = false, rpcEr
   }, {
     process: { env: { NODE_ENV: nodeEnv, NEXT_PUBLIC_SUPABASE_URL: local ? "http://127.0.0.1:55493" : "https://project.supabase.co" } },
   });
-  return { getChristmasGiftClient, getChristmasActiveYear, getChristmasManagementYear, client, checks };
+  return { getChristmasAdminAccess, getChristmasGiftClient, getChristmasActiveYear, getChristmasManagementYear, getChristmasSubmissionClient, getChristmasSubmissionYear, client, checks };
 }
 
 test("the production route requires both an admin session and an exact database allowlist match without a feature flag", async () => {
@@ -66,31 +73,72 @@ test("an authorized administrator can resolve the management year outside the vi
   assert.equal(await fixture({ admin: true, allowed: false }).getChristmasManagementYear(), null);
 });
 
-test("the gifts page can open out of season only for an authorized administrator and hides the form", async () => {
-  const css = {};
+test("localhost can use the hosted submission client only for allowlisted administrators", async () => {
+  const options = { nodeEnv: "development", admin: true, allowed: true, visibleYear: 2026 };
+  const localhost = fixture(options);
+  assert.equal(await localhost.getChristmasGiftClient(), null);
+  assert.equal(await localhost.getChristmasActiveYear(), null);
+  assert.equal(await localhost.getChristmasManagementYear(), 2026);
+  assert.deepEqual(localhost.checks.filter(check => check !== "admin"), ["client", "can_access_christmas_private_test", "get_christmas_event_years"]);
+
+  const external = fixture({ ...options, host: "sokna.example" });
+  assert.equal(await external.getChristmasManagementYear(), null);
+  assert.deepEqual(external.checks, ["admin"]);
+  assert.equal(await fixture({ ...options, admin: false }).getChristmasManagementYear(), null);
+  assert.equal(await fixture({ ...options, allowed: false }).getChristmasManagementYear(), null);
+
+  assert.equal(await localhost.getChristmasSubmissionYear(), 2026);
+  assert.equal((await localhost.getChristmasAdminAccess()).readOnly, true);
+  assert.equal(await external.getChristmasSubmissionClient(), null);
+  assert.equal(await fixture({ ...options, admin: false }).getChristmasSubmissionClient(), null);
+  assert.equal(await fixture({ ...options, allowed: false }).getChristmasSubmissionClient(), null);
+});
+
+test("the gifts page keeps the administrator form available and only enables eligible submissions", async () => {
+  const css = { mobileAction: "floating-action", mobileActionLayout: "floating-layout", letterFooter: "letter-footer" };
   const fragment = ({ children }) => createElement("main", null, children);
-  for (const options of [{ admin: true, allowed: true }, { admin: true, allowed: false }, { admin: false, allowed: true }]) {
+  const productionAdmin = { admin: true, allowed: true };
+  const closed = { entry: { videoId: "dQw4w9WgXcQ", message: "저장된 추천곡" }, eventEndsAt: null, submissionsOpen: false };
+  for (const { options, form, save, message } of [
+    { options: productionAdmin, form: true, save: false, message: /접수가 열리면 추천곡을 저장/ },
+    { options: { ...productionAdmin, nodeEnv: "development" }, form: true, save: false, message: /접수가 열리면 추천곡을 저장/ },
+    { options: { ...productionAdmin, nodeEnv: "development", visibleYear: 2026, giftState: { ...closed, submissionsOpen: true } }, form: true, save: true, message: /선택한 곡과 작성한 내용/ },
+    { options: { ...productionAdmin, visibleYear: 2026, giftState: closed }, form: true, save: false, message: /추천곡 등록과 수정이 마감/ },
+    { options: { ...productionAdmin, visibleYear: 2026, giftState: { ...closed, submissionsOpen: true } }, form: true, save: true, message: /선택한 곡과 작성한 내용/ },
+    { options: { ...productionAdmin, visibleYear: 2026, giftError: { code: "42501" } }, form: true, save: false, message: /승인된 소크나 부원은 입력한 추천곡을 저장/ },
+    { options: { local: true, nodeEnv: "development", visibleYear: 2026, giftState: closed }, form: false, message: /내 추천곡/ },
+    { options: { admin: true, allowed: false } },
+    { options: { admin: false, allowed: true } },
+  ]) {
     const server = fixture(options);
-    const { default: Page } = loadTs("app/christmas/gifts/page.tsx", {
-      "next/navigation": { notFound() { throw new Error("not found"); } },
-      "@/components/christmas-gift-exchange": { ChristmasGiftExchange: () => createElement("form") },
+    const { default: Page } = loadTs("app/event/christmas/page.tsx", {
+      "next/navigation": { useRouter: () => ({}), notFound() { throw new Error("not found"); } },
       "@/components/christmas-landing-decoration": { ChristmasSnow: () => null, ChristmasTree: () => null },
       "@/components/christmas-logo-decoration": { ChristmasTreeMark: () => null },
       "@/components/christmas-gift-exchange.module.css": { default: css },
+      "./christmas-gift-exchange.module.css": css,
       "@/components/site-layout": { SiteLayout: fragment },
       "@/lib/christmas-gift-server": {
         ...server,
-        getChristmasThemeEnabled: async () => false,
+        getChristmasGiftThemeEnabled: async () => false,
       },
     });
-    if (options.admin && options.allowed) {
-      const html = renderToStaticMarkup(await Page());
-      assert.match(html, /Goodbye 2026/);
-      assert.match(html, /현재는 추천곡을 등록하거나 수정할 수 없어요/);
-      assert.doesNotMatch(html, /<form/);
-    } else {
+    if (form === undefined) {
       await assert.rejects(Page(), /not found/);
+      continue;
     }
+    const html = renderToStaticMarkup(await Page());
+    assert.match(html, /Goodbye 2026/);
+    assert.match(html, message);
+    assert.equal(html.includes('aria-label="추천곡 응모"'), form);
+    if (!form) continue;
+    assert.match(html, /name="youtube"/);
+    assert.match(html, /name="message"/);
+    const submit = [...html.matchAll(/<button\b([^>]*)>/g)].find(([, attrs]) => attrs.includes('type="submit"'));
+    assert.ok(submit);
+    assert.match(html, /<form[^>]+method="post"/);
+    assert.match(submit[1], /disabled=""/);
+    assert.equal(html.includes("floating-action"), save);
   }
 });
 

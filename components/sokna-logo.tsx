@@ -1,10 +1,11 @@
 import Image from "next/image";
+import { ChristmasWordmarkDecoration } from "@/components/christmas-logo-decoration";
 import { CLUB_NAME_KOREAN } from "@/lib/club";
 import { cn } from "@/lib/utils";
 
-export function SoknaLogo({ className }: { className?: string }) {
+export function SoknaLogo({ className, christmasLogo }: { className?: string; christmasLogo?: boolean }) {
   return (
-    <span className={cn("inline-flex h-5 items-center md:h-6", className)}>
+    <span className={cn("inline-flex h-5 items-center md:h-6", christmasLogo && "relative", className)}>
       <Image
         src="/logos/logo_sokna_color.svg"
         alt={CLUB_NAME_KOREAN}
@@ -21,6 +22,7 @@ export function SoknaLogo({ className }: { className?: string }) {
         loading="eager"
         className="hidden h-full w-auto dark:block"
       />
+      {christmasLogo && <ChristmasWordmarkDecoration />}
     </span>
   );
 }

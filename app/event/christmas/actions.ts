@@ -1,12 +1,12 @@
 "use server";
 
 import { CHRISTMAS_MESSAGE_LIMIT, CHRISTMAS_SUBMISSIONS_CLOSED, isChristmasYear, parseChristmasVideoId, type ChristmasActionResult } from "@/lib/christmas-gifts";
-import { getChristmasGiftClient } from "@/lib/christmas-gift-server";
+import { getChristmasSubmissionClient } from "@/lib/christmas-gift-server";
 
 const unavailable = { ok: false, message: "지금은 크리스마스 이벤트에 참여할 수 없어요." } as const;
 
 export async function saveChristmasGift(year: number, form: FormData): Promise<ChristmasActionResult> {
-  const client = await getChristmasGiftClient();
+  const client = await getChristmasSubmissionClient();
   if (!client || !isChristmasYear(year)) return unavailable;
 
   const link = form.get("youtube");

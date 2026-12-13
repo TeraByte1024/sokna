@@ -1,6 +1,5 @@
-export const HOLIDAY_PREVIEW_PATH = "/christmas";
-export const CHRISTMAS_GIFTS_PATH = `${HOLIDAY_PREVIEW_PATH}/gifts`;
-export const CHRISTMAS_APP_ICON_PATH = `${HOLIDAY_PREVIEW_PATH}/app-icon`;
+export const CHRISTMAS_EVENT_PATH = "/event/christmas";
+export const CHRISTMAS_APP_ICON_PATH = `${CHRISTMAS_EVENT_PATH}/app-icon`;
 export const CHRISTMAS_APP_ICON_BACKGROUND = "#E1E4E6";
 export const CHRISTMAS_THEME_COOKIE = "sokna_christmas_theme";
 export const ADMIN_EVENTS_PATH = "/admin/events";
@@ -10,8 +9,8 @@ export function christmasAppIconUrl(size: 192 | 512) {
   return `${CHRISTMAS_APP_ICON_PATH}?size=${size}&v=2`;
 }
 
-export function isHolidayPreviewPath(pathname: string) {
-  return pathname === HOLIDAY_PREVIEW_PATH || pathname === CHRISTMAS_GIFTS_PATH || pathname === CHRISTMAS_APP_ICON_PATH;
+export function isChristmasEventPath(pathname: string) {
+  return pathname === CHRISTMAS_EVENT_PATH || pathname === CHRISTMAS_APP_ICON_PATH;
 }
 
 export function isHolidayPreviewEnabled() {

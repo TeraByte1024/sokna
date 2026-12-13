@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { signOutWithPushSession } from "@/lib/supabase/logout";
 import { Button } from "@/components/ui/button";
@@ -51,9 +51,10 @@ interface ProfileFormProps {
   isAdmin: boolean;
   identities: LoginIdentity[];
   identityLinkResult?: string;
+  personalSettings?: ReactNode;
 }
 
-export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: ProfileFormProps) {
+export function ProfileForm({ user, isAdmin, identities, identityLinkResult, personalSettings }: ProfileFormProps) {
   const router = useRouter();
   const [name, setName] = useState(user.name || "");
   const [generation, setGeneration] = useState(
@@ -417,6 +418,8 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
           </div>
         </CardContent>
       </Card>
+
+      {personalSettings}
 
       <LoginMethodsSection
         identities={identities}

@@ -16,6 +16,7 @@ const apiUrl = `http://127.0.0.1:${apiPort}`;
 const dbDir = path.resolve(root, process.env.SOKNA_CHRISTMAS_DB_DIR ?? "scratch/christmas-db-2026");
 const password = "Christmas-local-2026!";
 const secret = randomBytes(32);
+const { CHRISTMAS_EVENT_PATH } = loadTs("lib/holiday-preview.ts");
 const { documents } = loadTs("lib/legal-consent.ts", { "server-only": {} }).currentLegalDocuments();
 const consentRows = documents.map(({ kind, postedOn, hash }) => ({
   document_kind: kind, document_version: postedOn, document_hash: hash,
@@ -183,7 +184,7 @@ const next = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "de
   },
 });
 
-console.log(`Christmas event http://127.0.0.1:${sitePort}/christmas/gifts`);
+console.log(`Christmas event http://127.0.0.1:${sitePort}${CHRISTMAS_EVENT_PATH}`);
 console.log(`Local account member-a@example.test / ${password}`);
 console.log(`Local admin admin@example.test / ${password}`);
 

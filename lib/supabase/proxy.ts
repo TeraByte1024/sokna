@@ -1,31 +1,49 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getLoginCompletionDestination } from "@/lib/auth/login-flow";
-import { ADMIN_EVENTS_PATH, canViewHolidayPreview, CHRISTMAS_GIFTS_PATH, HOLIDAY_PREVIEW_PATH, isHolidayPreviewPath, isLocalChristmasDatabase, isLoopbackHost } from "@/lib/holiday-preview";
+import {
+  ADMIN_EVENTS_PATH,
+  canViewHolidayPreview,
+  CHRISTMAS_APP_ICON_PATH,
+  CHRISTMAS_EVENT_PATH,
+  isChristmasEventPath,
+  isLocalChristmasDatabase,
+  isLoopbackHost,
+} from "@/lib/holiday-preview";
 import { isPublicLegalPath } from "@/lib/legal-paths";
+
+const previousChristmasPaths = new Map([
+  ["/christmas", CHRISTMAS_EVENT_PATH],
+  ["/christmas/gifts", CHRISTMAS_EVENT_PATH],
+  ["/event/christmas/gifts", CHRISTMAS_EVENT_PATH],
+  ["/christmas/app-icon", CHRISTMAS_APP_ICON_PATH],
+  ["/event/christmas/landing", "/"],
+  ["/dev/christmas", "/"],
+  ["/dev/holiday-preview", "/"],
+]);
 
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const adminEventPath = pathname === ADMIN_EVENTS_PATH || pathname.startsWith(`${ADMIN_EVENTS_PATH}/`);
-  const oldHolidayPath = pathname === "/dev/christmas" || pathname === "/dev/holiday-preview";
-  if (adminEventPath || isHolidayPreviewPath(pathname) || oldHolidayPath) {
+  const destinationPath = previousChristmasPaths.get(pathname);
+  const eventPath = destinationPath ?? pathname;
+  if (adminEventPath || destinationPath || isChristmasEventPath(eventPath)) {
     const host = request.headers.get("host");
-    const production = process.env.NODE_ENV === "production";
     const localPreview = canViewHolidayPreview(host) && isLocalChristmasDatabase(process.env.NEXT_PUBLIC_SUPABASE_URL);
     let response: NextResponse;
-    const privateGiftPage = pathname === CHRISTMAS_GIFTS_PATH &&
-      (production || (process.env.NODE_ENV === "development" && isLoopbackHost(host)));
-    if (!localPreview && !privateGiftPage && !(adminEventPath && production)) {
+    const privateEventPage = (adminEventPath || eventPath === CHRISTMAS_EVENT_PATH) &&
+      (process.env.NODE_ENV === "production" || (process.env.NODE_ENV === "development" && isLoopbackHost(host)));
+    if (!localPreview && !privateEventPage) {
       response = new NextResponse(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
-    } else if (oldHolidayPath) {
+    } else if (destinationPath) {
       const url = request.nextUrl.clone();
-      url.pathname = HOLIDAY_PREVIEW_PATH;
-      url.search = "";
+      url.pathname = destinationPath;
+      if (destinationPath === "/") url.search = "";
       response = NextResponse.redirect(url);
     } else {
       response = NextResponse.next();
-      response.headers.set("Cache-Control", "private, no-store");
     }
+    response.headers.set("Cache-Control", "private, no-store");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return response;
   }

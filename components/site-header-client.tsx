@@ -38,9 +38,11 @@ interface SiteHeaderClientProps {
   authButton: React.ReactNode;
   leading?: React.ReactNode;
   adminPage?: boolean;
+  homeHref?: string;
+  christmasLogo?: boolean;
 }
 
-export function SiteHeaderClient({ authButton, leading, adminPage }: SiteHeaderClientProps) {
+export function SiteHeaderClient({ authButton, leading, adminPage, homeHref = "/", christmasLogo }: SiteHeaderClientProps) {
   const pathname = usePathname();
 
   return (
@@ -52,8 +54,8 @@ export function SiteHeaderClient({ authButton, leading, adminPage }: SiteHeaderC
         )}>
           <div className="flex min-w-0 items-center gap-3 font-semibold sm:gap-5">
             {leading}
-            <Link href="/" className={cn("flex shrink-0 items-center transition-opacity hover:opacity-90", christmasGiftStyles.headerLogo)}>
-              <SoknaLogo />
+            <Link href={homeHref} className={cn("flex min-w-0 items-center transition-opacity hover:opacity-90", christmasGiftStyles.headerLogo)}>
+              <SoknaLogo christmasLogo={christmasLogo} className="max-w-full [&_img]:object-contain" />
             </Link>
 
             <nav className="hidden items-center md:flex" aria-label="주요 메뉴">
@@ -81,11 +83,12 @@ export function SiteHeaderClient({ authButton, leading, adminPage }: SiteHeaderC
       >
         <div className="mx-auto grid h-16 max-w-md grid-cols-3 px-3">
           {mobileLinks.map(({ href, label, icon }) => {
-            const active = href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+            const destination = href === "/" ? homeHref : href;
+            const active = href === "/" ? pathname === homeHref : pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link
                 key={href}
-                href={href}
+                href={destination}
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
                 className={cn(

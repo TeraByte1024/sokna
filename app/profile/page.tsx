@@ -3,10 +3,12 @@ import { SiteLayout } from "@/components/site-layout";
 import { PageContainer } from "@/components/page-container";
 import { createClient } from "@/lib/supabase/server";
 import { getIsAdmin } from "@/lib/auth-admin";
+import { getChristmasLandingTheme } from "@/lib/christmas-gift-server";
 import { getLoginIdentities } from "@/lib/auth/login-methods";
 import { hasCompletedMemberProfile } from "@/lib/member-application";
 import { ProfileForm, ProfileUser } from "./profile-form";
 import { AudienceAccount } from "@/components/audience-account";
+import { ChristmasThemeSetting } from "./christmas-theme-setting";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -53,7 +55,8 @@ export default async function ProfilePage({
     .maybeSingle();
 
   // 2. 관리자 권한 확인
-  const isAdmin = await getIsAdmin();
+  const [isAdmin, christmasTheme] = await Promise.all([getIsAdmin(), getChristmasLandingTheme()]);
+  const personalSettings = christmasTheme === null ? null : <ChristmasThemeSetting enabled={christmasTheme} />;
 
   if (
     !isAdmin &&
@@ -63,7 +66,7 @@ export default async function ProfilePage({
     return (
       <SiteLayout>
         <PageContainer>
-          <AudienceAccount email={user.email} />
+          <AudienceAccount email={user.email} personalSettings={personalSettings} />
         </PageContainer>
       </SiteLayout>
     );
@@ -93,6 +96,7 @@ export default async function ProfilePage({
           isAdmin={isAdmin}
           identities={identities}
           identityLinkResult={typeof identityLinkResult === "string" ? identityLinkResult : undefined}
+          personalSettings={personalSettings}
         />
       </PageContainer>
     </SiteLayout>

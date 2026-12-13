@@ -1,20 +1,21 @@
 import Link from "next/link";
-import { CHRISTMAS_GIFTS_PATH } from "@/lib/holiday-preview";
+import { Gift } from "lucide-react";
+import { CHRISTMAS_EVENT_PATH } from "@/lib/holiday-preview";
 import styles from "./christmas-gift-button.module.css";
 
-export function ChristmasGiftButton() {
+export function ChristmasGiftButton({ themed = true }: { themed?: boolean }) {
   return (
     <Link
-      href={CHRISTMAS_GIFTS_PATH}
+      href={CHRISTMAS_EVENT_PATH}
       prefetch={false}
       aria-label="크리스마스 추천곡 응모"
-      className={`flex size-8 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${styles.button}`}
+      className={`flex size-8 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${themed ? styles.button : "border border-border/50 text-foreground transition-colors hover:bg-accent"}`}
     >
-      <span className={styles.gift} aria-hidden="true">
+      {themed ? <span className={styles.gift} aria-hidden="true">
         <span className={styles.bow} />
         <span className={styles.box} />
         <span className={styles.lid} />
-      </span>
+      </span> : <Gift className="size-4" aria-hidden="true" />}
     </Link>
   );
 }

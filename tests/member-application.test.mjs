@@ -100,7 +100,11 @@ function fixture(rows, { isAdmin = true, userId = "admin", queryError = null, sa
     "next/cache": { revalidatePath: (...args) => invalidations.push(args) },
     "next/navigation": { redirect: (url) => { throw new Error(`redirect:${url}`); } },
     "@/lib/auth-admin": { getIsAdmin: async () => isAdmin },
-    "@/lib/christmas-gift-server": { getChristmasManagementYear: async () => christmasYear },
+    "@/lib/christmas-gift-server": {
+      canUseLocalChristmasEvent: async () => false,
+      getChristmasManagementYear: async () => christmasYear,
+      getChristmasLandingTheme: async () => null,
+    },
     "@/lib/supabase/server": { createClient: async () => client },
     "@/lib/supabase/service": { createServiceClient: () => client },
     "@/lib/push-notifications": {
@@ -108,9 +112,9 @@ function fixture(rows, { isAdmin = true, userId = "admin", queryError = null, sa
     },
     "./user-profile-menu": { UserProfileMenu: (props) => { profileMenus.push(props); return null; } },
     "./logout-button": { LogoutButton: () => React.createElement("button", null, "로그아웃") },
+    "./christmas-gift-button.module.css": {},
     "@/components/logout-button": { LogoutButton: () => React.createElement("button", null, "로그아웃") },
     "./notification-menu": { NotificationMenu: () => null },
-    "./christmas-gift-button.module.css": {},
     "@/lib/notifications": { getUnreadNotificationCount: async () => 0 },
     "@/components/site-layout": { SiteLayout: fragment },
     "@/components/page-container": { PageContainer: fragment },
@@ -135,7 +139,7 @@ test("the private header recommendation link needs an administrator with a manag
   ]) {
     const f = fixture([member(userId, { status: "approved" })], { userId, isAdmin, christmasYear });
     const html = renderToStaticMarkup(await f.load("components/auth-button.tsx").AuthButton());
-    assert.equal(html.includes('href="/christmas/gifts"'), expected);
+    assert.equal(html.includes('href="/event/christmas"'), expected);
     assert.equal(html.includes('aria-label="크리스마스 추천곡 응모"'), expected);
   }
 });

@@ -1,9 +1,10 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LogoutButton } from "@/components/logout-button";
 
-export function AudienceAccount({ email }: { email?: string }) {
+export function AudienceAccount({ email, personalSettings }: { email?: string; personalSettings?: ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-lg space-y-5 py-6">
       <header>
@@ -26,6 +27,7 @@ export function AudienceAccount({ email }: { email?: string }) {
           </div>
         </CardContent>
       </Card>
+      {personalSettings}
       <div className="rounded-xl border border-border/60 p-4 text-sm">
         <p className="font-semibold">소리로 크는 나무 회원이신가요?</p>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">언제든지 회원 권한을 요청할 수 있습니다. 운영진 승인 후 동아리 활동에 참여할 수 있습니다.</p>

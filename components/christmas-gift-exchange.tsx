@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ClipboardPaste, Image as ImageIcon, Link2, Send } from "lucide-react";
 import { toast } from "sonner";
-import { saveChristmasGift } from "@/app/christmas/gifts/actions";
+import { saveChristmasGift } from "@/app/event/christmas/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CHRISTMAS_MESSAGE_LIMIT, CHRISTMAS_SUBMISSIONS_CLOSED, christmasVideoUrl, parseChristmasVideoId, type ChristmasGiftState } from "@/lib/christmas-gifts";
 import { cn } from "@/lib/utils";
 import styles from "./christmas-gift-exchange.module.css";
+
+const subscribeToHydration = () => () => {};
 
 function ChristmasVideoFrame({ videoId, themed }: { videoId: string | null; themed: boolean }) {
   return (
@@ -34,12 +36,19 @@ function ChristmasVideoFrame({ videoId, themed }: { videoId: string | null; them
   );
 }
 
-export function ChristmasGiftExchange({ year, initialState, themed }: { year: number; initialState: ChristmasGiftState; themed: boolean }) {
+export function ChristmasGiftExchange({ year, initialState, themed, draftNotice }: {
+  year: number;
+  initialState: ChristmasGiftState;
+  themed: boolean;
+  draftNotice?: string;
+}) {
   const router = useRouter();
   const videoLinkInput = useRef<HTMLInputElement>(null);
   const messageInput = useRef<HTMLTextAreaElement>(null);
   const [updatedState, setUpdatedState] = useState<{ initial: ChristmasGiftState; value: ChristmasGiftState }>();
   const state = updatedState?.initial === initialState ? updatedState.value : initialState;
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  const canSave = state.submissionsOpen && !draftNotice;
   const [draftLink, setDraftLink] = useState<string>();
   const videoLink = draftLink ?? (state.entry ? christmasVideoUrl(state.entry.videoId) : "");
   const videoId = parseChristmasVideoId(videoLink);
@@ -100,6 +109,7 @@ export function ChristmasGiftExchange({ year, initialState, themed }: { year: nu
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canSave || saving) return;
     const form = new FormData(event.currentTarget);
     setFeedback(undefined);
     startSaving(async () => {
@@ -118,7 +128,7 @@ export function ChristmasGiftExchange({ year, initialState, themed }: { year: nu
     });
   }
 
-  if (!state.submissionsOpen) {
+  if (!state.submissionsOpen && !draftNotice) {
     return (
       <section aria-label="추천곡 응모 상태" className="space-y-4">
         <p className={themed ? styles.postcardNote : "text-sm text-muted-foreground"}>{CHRISTMAS_SUBMISSIONS_CLOSED}</p>
@@ -134,8 +144,10 @@ export function ChristmasGiftExchange({ year, initialState, themed }: { year: nu
   }
 
   return (
-    <form onSubmit={save} aria-label="추천곡 응모" aria-describedby="christmas-recommend-note" className={cn("space-y-4 sm:space-y-5", styles.giftForm, themed && styles.letterForm)}>
-      <p id="christmas-recommend-note" className={themed ? styles.postcardNote : "text-sm text-muted-foreground"}>선택한 곡과 작성한 내용은 나중에 수정할 수 있어요.</p>
+    <form method="post" onSubmit={save} aria-label="추천곡 응모" aria-describedby="christmas-recommend-note" className={cn("space-y-4 sm:space-y-5", styles.giftForm, themed && styles.letterForm)}>
+      <p id="christmas-recommend-note" className={themed ? styles.postcardNote : "text-sm text-muted-foreground"}>
+        {draftNotice ?? "선택한 곡과 작성한 내용은 나중에 수정할 수 있어요."}
+      </p>
 
       <div className="space-y-1">
         <label htmlFor="christmas-youtube" className={themed ? styles.letterLabel : "text-sm font-medium"}>추천곡 유튜브 링크</label>
@@ -157,9 +169,9 @@ export function ChristmasGiftExchange({ year, initialState, themed }: { year: nu
         <Textarea ref={messageInput} id="christmas-message" name="message" wrap="soft" maxLength={CHRISTMAS_MESSAGE_LIMIT} className={cn(styles.messageField, themed && styles.letterField)} placeholder="이 노래를 추천하는 이유와 남기고 싶은 말을 적어주세요." defaultValue={state.entry?.message ?? ""} rows={4} />
       </div>
 
-      <div className={`${styles.letterFooter} ${styles.mobileAction}`}>
+      <div className={cn(styles.letterFooter, canSave && styles.mobileAction)}>
         {feedback && <p role={feedback.error ? "alert" : "status"} className={cn(styles.letterFeedback, feedback.error ? "text-destructive" : "text-muted-foreground", themed && (feedback.error ? styles.letterError : styles.letterNote))}>{feedback.message}</p>}
-        <Button type="submit" disabled={saving} aria-busy={saving} className={cn("min-h-11 w-full px-5 md:ml-auto md:w-auto", styles.mobileActionButton, themed && `rounded-full ${styles.berryButton}`)}><Send aria-hidden="true" />{saving ? "저장 중" : state.entry ? "추천곡 수정" : "추천곡 보내기"}</Button>
+        <Button type="submit" pending={saving} disabled={!canSave || !hydrated} className={cn("min-h-11 w-full px-5 md:ml-auto md:w-auto", canSave && styles.mobileActionButton, themed && `rounded-full ${styles.berryButton}`)}><Send aria-hidden="true" />{state.entry ? "추천곡 수정" : "추천곡 보내기"}</Button>
       </div>
     </form>
   );

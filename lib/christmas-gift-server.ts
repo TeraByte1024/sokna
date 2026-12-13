@@ -27,8 +27,16 @@ type ChristmasRpc = {
 };
 
 // The linked schema types remain unchanged until the migration is applied remotely.
-type ChristmasDatabase = Omit<Database, "public"> & {
-  public: Omit<Database["public"], "Functions"> & { Functions: ChristmasRpc };
+type ChristmasDatabase<Functions = ChristmasRpc> = Omit<Database, "public"> & {
+  public: Omit<Database["public"], "Functions"> & { Functions: Functions };
+};
+
+type ChristmasAdminReadRpc = Pick<ChristmasRpc,
+  "get_christmas_active_year" | "get_christmas_event_years" | "get_christmas_event_settings" | "get_christmas_draw_status"
+>;
+type ChristmasAdminAccess = {
+  client: Pick<SupabaseClient<ChristmasDatabase<ChristmasAdminReadRpc>>, "rpc">;
+  readOnly: boolean;
 };
 
 export function canUseChristmasDatabase() {
@@ -51,24 +59,52 @@ export const getChristmasGiftClient = cache(async () => {
   return getPrivateChristmasGiftClient();
 });
 
-export const getChristmasActiveYear = cache(async () => {
+const getLocalhostChristmasClient = cache(async () => {
+  if (process.env.NODE_ENV !== "development" || canUseChristmasDatabase()) return null;
+  if (!isLoopbackHost((await headers()).get("host"))) return null;
+  return getPrivateChristmasGiftClient();
+});
+
+export const getChristmasSubmissionClient = cache(async () =>
+  (await getChristmasGiftClient()) ?? getLocalhostChristmasClient()
+);
+
+export const getChristmasAdminAccess = cache(async (): Promise<ChristmasAdminAccess | null> => {
+  if (!(await getIsAdmin())) return null;
+
   const client = await getChristmasGiftClient();
+  if (client) return { client, readOnly: false };
+
+  const privateClient = await getLocalhostChristmasClient();
+  return privateClient ? { client: privateClient, readOnly: true } : null;
+});
+
+async function readChristmasActiveYear(client: SupabaseClient<ChristmasDatabase> | null) {
   if (!client) return null;
   const { data, error } = await client.rpc("get_christmas_active_year");
   return !error && isChristmasYear(data) ? data : null;
-});
+}
+
+export const getChristmasActiveYear = cache(async () => readChristmasActiveYear(await getChristmasGiftClient()));
+
+export const getChristmasSubmissionYear = cache(async () => readChristmasActiveYear(await getChristmasSubmissionClient()));
 
 export const getChristmasManagementYear = cache(async () => {
-  if (!(await getIsAdmin())) return null;
-  const canReadOnLocalhost = process.env.NODE_ENV === "development" && !canUseChristmasDatabase() &&
-    isLoopbackHost((await headers()).get("host"));
-  const client = await (canReadOnLocalhost ? getPrivateChristmasGiftClient() : getChristmasGiftClient());
-  if (!client) return null;
-  const { data, error } = await client.rpc("get_christmas_event_years");
+  const access = await getChristmasAdminAccess();
+  if (!access) return null;
+  const { data, error } = await access.client.rpc("get_christmas_event_years");
   return !error && isChristmasYear(data?.activeYear) ? data.activeYear : null;
 });
 
 export const getChristmasEventVisibility = cache(async () => await getChristmasActiveYear() !== null);
+
+export const getChristmasLandingTheme = cache(async () => {
+  const localEvent = await canUseLocalChristmasEvent();
+  if (!localEvent && !(await getLocalhostChristmasClient())) return null;
+
+  const preference = (await cookies()).get(CHRISTMAS_THEME_COOKIE)?.value;
+  return preference === "on" || (preference !== "off" && localEvent && await getChristmasEventVisibility());
+});
 
 export const getChristmasThemeEnabled = cache(async () =>
   await canUseLocalChristmasEvent() && await getChristmasEventVisibility() &&

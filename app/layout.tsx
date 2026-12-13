@@ -2,15 +2,16 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
-import { PushMessageListener } from "@/components/push-message-listener";
-import { LegalConsentGate } from "@/components/legal-consent-gate";
+import { SiteSessionEffects } from "@/components/site-session-effects";
+import { getChristmasThemeEnabled } from "@/lib/christmas-gift-server";
+import { christmasAppIconUrl } from "@/lib/holiday-preview";
 import "./globals.css";
 
 const defaultUrl = process.env.VERCEL_URL
   ? `https://${process.env.VERCEL_URL}`
   : "http://localhost:3000";
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   metadataBase: new URL(defaultUrl),
   title: {
     default: "소리로 크는 나무",
@@ -25,10 +26,15 @@ export const metadata: Metadata = {
     title: "소크나",
     statusBarStyle: "default",
   },
-  icons: {
-    apple: "/logos/logo_app_icon.png",
-  },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const christmas = await getChristmasThemeEnabled();
+  return {
+    ...baseMetadata,
+    icons: { apple: christmas ? christmasAppIconUrl(192) : "/logos/logo_app_icon.png" },
+  };
+}
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -51,8 +57,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           {children}
-          <PushMessageListener />
-          <LegalConsentGate />
+          <SiteSessionEffects />
           <Toaster />
         </ThemeProvider>
       </body>

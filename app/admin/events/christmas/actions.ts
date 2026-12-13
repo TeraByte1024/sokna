@@ -5,10 +5,10 @@ import { getIsAdmin } from "@/lib/auth-admin";
 import { getChristmasGiftClient } from "@/lib/christmas-gift-server";
 import { readChristmasEventSettings } from "@/lib/christmas-event-settings";
 import { isChristmasYear } from "@/lib/christmas-gifts";
-import { ADMIN_CHRISTMAS_PATH, ADMIN_EVENTS_PATH, CHRISTMAS_GIFTS_PATH } from "@/lib/holiday-preview";
+import { ADMIN_CHRISTMAS_PATH, ADMIN_EVENTS_PATH, CHRISTMAS_EVENT_PATH } from "@/lib/holiday-preview";
 
 function refreshChristmasPages() {
-  revalidatePath(CHRISTMAS_GIFTS_PATH);
+  revalidatePath(CHRISTMAS_EVENT_PATH);
   revalidatePath(ADMIN_EVENTS_PATH);
   revalidatePath(ADMIN_CHRISTMAS_PATH);
 }
@@ -39,7 +39,7 @@ export async function setChristmasSubmissionsOpen(year: number, open: boolean) {
 
   const { data, error } = await client.rpc("set_christmas_submissions_open", { p_year: year, p_submissions_open: open });
   if (error || !data) return { ok: false, message: "응모 설정을 저장하지 못했습니다." } as const;
-  revalidatePath(CHRISTMAS_GIFTS_PATH);
+  revalidatePath(CHRISTMAS_EVENT_PATH);
   revalidatePath(ADMIN_CHRISTMAS_PATH);
   return { ok: true, settings: data } as const;
 }
