@@ -3,17 +3,14 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarClock, CalendarDays, ClipboardCheck, Gift, Landmark, Menu, Sparkles, Ticket, Users, X } from "lucide-react";
+import { CalendarDays, ClipboardCheck, Gift, Menu, Sparkles, Users, X, Landmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ADMIN_GIG_SECTIONS } from "@/lib/admin-gig-sections";
 import { ADMIN_CHRISTMAS_PATH, ADMIN_EVENTS_PATH } from "@/lib/holiday-preview";
 
 const links = [
   { href: "/admin/approvals", label: "가입/공연 신청 승인", icon: ClipboardCheck },
   { href: "/admin/gigs", label: "공연 관리", icon: CalendarDays },
-  { href: "/admin/timetable", label: "시간표 생성", icon: CalendarClock },
-  { href: "/admin/reservations", label: "예매 관리", icon: Ticket },
   { href: "/admin/payment-accounts", label: "납부 계좌 설정", icon: Landmark },
   { href: "/admin/members", label: "회원(관리자) 관리", icon: Users },
 ] as const;
@@ -27,12 +24,13 @@ function AdminLinks({ pathname, onNavigate, compact = false, showEvents }: {
   pathname: string;
   onNavigate?: () => void;
   compact?: boolean;
-  showEvents: boolean;
+  showEvents?: boolean;
 }) {
   return (
     <div className="space-y-1">
       {(showEvents ? [...links, ...eventLinks] : links).map(({ href, label, icon: Icon }) => {
-        const active = pathname === href || (href !== ADMIN_EVENTS_PATH && pathname.startsWith(`${href}/`));
+        const active = pathname === href || (href !== ADMIN_EVENTS_PATH && pathname.startsWith(`${href}/`)) ||
+          (href === "/admin/gigs" && (pathname === "/admin/reservations" || pathname.startsWith("/admin/reservations/")));
         return (
           <Link
             key={href}
@@ -59,7 +57,7 @@ function AdminLinks({ pathname, onNavigate, compact = false, showEvents }: {
   );
 }
 
-export function AdminMenuDrawer({ showEvents }: { showEvents: boolean }) {
+export function AdminMenuDrawer({ showEvents }: { showEvents?: boolean }) {
   const pathname = usePathname();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -118,20 +116,12 @@ export function AdminMenuDrawer({ showEvents }: { showEvents: boolean }) {
         <nav aria-label="관리자 메뉴">
           <AdminLinks pathname={pathname} onNavigate={closeDrawer} showEvents={showEvents} />
         </nav>
-        {/^\/admin\/gigs\/\d+$/.test(pathname) && <nav aria-label="공연별 메뉴" className="mt-5 border-t border-border pt-4 sm:hidden">
-          <p className="mb-2 px-3 text-xs font-semibold text-muted-foreground">공연별 메뉴</p>
-          {ADMIN_GIG_SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`} className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={(event) => {
-            event.preventDefault();
-            document.getElementById(id)?.scrollIntoView({ block: "start" });
-            closeDrawer();
-          }}>{label}</a>)}
-        </nav>}
       </dialog>
     </>
   );
 }
 
-export function AdminNav({ showEvents }: { showEvents: boolean }) {
+export function AdminNav({ showEvents }: { showEvents?: boolean }) {
   const pathname = usePathname();
   return (
     <aside className="absolute right-[calc(100%+1rem)] top-0 hidden h-full w-[calc((100vw-64rem)/2-2rem)] max-w-52 xl:block">

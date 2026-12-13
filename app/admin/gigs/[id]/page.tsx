@@ -3,14 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { GigEditSection } from "@/components/gigs/gig-edit-section";
-import { GigSectionLinks } from "@/components/admin/gig-section-links";
+import { GigManagementMenu } from "@/components/admin/gig-management-menu";
 import { GigNominationList } from "@/components/admin/gig-nomination-list";
 import { LoadingIndicator } from "@/components/ui/loading-indicator";
 import { getGigRow } from "@/lib/gig-server-data";
 import { AdminPageHeading } from "@/components/admin/admin-page-heading";
 import { PerformerSongResponses } from "@/components/admin/performer-song-responses";
 import { parseNomination } from "@/lib/nomination";
-import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ id: string }> };
@@ -41,7 +40,8 @@ export default async function AdminGigDetailPage({ params }: Props) {
   const rsvps = rsvpsResult.data ?? [];
   const performerNotes = Object.fromEntries(rsvps.filter((rsvp) => rsvp.note?.trim()).map((rsvp) => [rsvp.user_id, rsvp.note!.trim()]));
   const noteCount = performers.filter((performer) => performer.user_id && performerNotes[performer.user_id]).length;
-  const pending = rsvps.filter((rsvp) => rsvp.status === "going" && rsvp.review_status === "pending").length;
+  const performerIds = new Set(performers.map((performer) => performer.user_id));
+  const pending = rsvps.filter((rsvp) => rsvp.status === "going" && rsvp.review_status === "pending" && !performerIds.has(rsvp.user_id)).length;
   return (
     <div className="w-full space-y-7">
       <Link href="/admin/gigs" className="text-sm text-muted-foreground hover:text-foreground hover:underline">← 공연 목록</Link>
@@ -49,18 +49,14 @@ export default async function AdminGigDetailPage({ params }: Props) {
         title={gig?.title || "공연 관리"}
         description={[gig?.perform_date, gig?.location].filter(Boolean).join(" · ") || "공연 정보"}
         aside={<>
-          <span className="rounded-full bg-muted px-3 py-1">확정 참여자 {performers.length}명</span>
-          <span className="rounded-full bg-muted px-3 py-1">승인 대기 {pending}건</span>
-          <span className="rounded-full bg-muted px-3 py-1">참여자 비고 {noteCount}건</span>
+          <span className="self-center rounded-full bg-muted px-3 py-1">확정 참여자 {performers.length}명</span>
+          {pending > 0 ? <Link href={`/admin/approvals?gigId=${gigId}`} className="self-center rounded-full bg-muted px-3 py-1 font-semibold underline underline-offset-2 hover:bg-accent">승인 대기 {pending}건</Link>
+            : <span className="self-center rounded-full bg-muted px-3 py-1">승인 대기 0건</span>}
+          <span className="self-center rounded-full bg-muted px-3 py-1">참여자 비고 {noteCount}건</span>
+          {gig && <GigManagementMenu gigId={gigId} />}
         </>}
       />
       {(gigResult.error || performersResult.error || rsvpsResult.error) && <p role="alert" className="rounded-xl border border-destructive/30 p-4 text-sm text-destructive">일부 공연 정보를 불러오지 못했습니다. 새로고침해 주세요.</p>}
-      <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline"><Link href={`/admin/gigs/${gigId}/reservations`}>예매 관리</Link></Button>
-        {gig && <Button asChild variant="outline"><Link href={`/admin/timetable/${gigId}`}>시간표 생성</Link></Button>}
-        {gig && <GigSectionLinks />}
-        {pending > 0 && <Button asChild variant="outline"><Link href="/admin/approvals">대기 신청 처리하기 →</Link></Button>}
-      </div>
 
       {gig && <Suspense fallback={<LoadingIndicator />}>
         <GigEditSection

@@ -150,7 +150,7 @@ test("admin initial and refreshed lists exclude social drafts and malformed prof
   const response = await f.load("app/admin/members/actions.ts").getPendingMembersAction();
   assert.equal(response.ok, true);
   assert.deepEqual(response.data.map((item) => item.id), ["email-applicant", "custom-session"]);
-  const page = await f.load("app/admin/approvals/page.tsx").default();
+  const page = await f.load("app/admin/approvals/page.tsx").default({ searchParams: Promise.resolve({}) });
   assert.match(renderToStaticMarkup(page), /email-applicant,custom-session/);
 });
 

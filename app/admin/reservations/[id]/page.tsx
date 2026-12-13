@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { GigManagementMenu } from "@/components/admin/gig-management-menu";
 import { ticketClient, ticketDatabaseError } from "@/lib/ticket-server";
 import { AdminReservationQuantityDialog } from "@/components/tickets/admin-reservation-quantity-dialog";
 import { AdminReservationStageActions } from "@/components/tickets/admin-reservation-stage-actions";
@@ -44,12 +45,7 @@ export default async function AdminReservationDetail({
           <ArrowLeft className="size-4" aria-hidden="true" />
           공연 예매 명단
         </Link>
-        <Link
-          href="/admin/reservations"
-          className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-        >
-          전체 예매 관리
-        </Link>
+        <GigManagementMenu gigId={r.gig_id} />
       </div>
 
       <header className="space-y-3 rounded-2xl border border-border/70 bg-card p-5 shadow-sm sm:p-6">

@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/admin/timetable", destination: "/admin/gigs", permanent: false },
+      { source: "/admin/timetable/:id", destination: "/admin/gigs/:id/timetable", permanent: false },
     ];
   },
 };

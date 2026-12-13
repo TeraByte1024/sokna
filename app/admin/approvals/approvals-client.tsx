@@ -45,11 +45,13 @@ export function ApprovalsClient({
   initialRsvps,
   memberError,
   rsvpError,
+  showMemberApplications,
 }: {
   initialMembers: AdminMember[];
   initialRsvps: PendingGigRsvp[];
   memberError: boolean;
   rsvpError: boolean;
+  showMemberApplications: boolean;
 }) {
   const router = useRouter();
   const [members, setMembers] = useState(initialMembers);
@@ -112,7 +114,7 @@ export function ApprovalsClient({
 
   return (
     <div className="space-y-7">
-      <Card className="overflow-hidden border-border/70 shadow-sm">
+      {showMemberApplications && <Card className="overflow-hidden border-border/70 shadow-sm">
         <CardHeader className="border-b border-border/60 bg-muted/20">
           <CardTitle className="text-lg">가입 신청 <span className="text-sm font-normal text-muted-foreground">{members.length}건</span></CardTitle>
         </CardHeader>
@@ -168,7 +170,7 @@ export function ApprovalsClient({
                 </div>
               </>}
         </CardContent>
-      </Card>
+      </Card>}
 
       <Card className="overflow-hidden border-border/70 shadow-sm">
         <CardHeader className="border-b border-border/60 bg-muted/20">

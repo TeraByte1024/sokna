@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { GigManagementMenu } from "@/components/admin/gig-management-menu";
 import { TimetableEditor } from "@/components/admin/timetable/editor";
 import { Button } from "@/components/ui/button";
 import { getIsAdmin } from "@/lib/auth-admin";
@@ -40,7 +41,7 @@ export default async function AdminTimetableDetail({ params }: { params: Promise
           <h1 className="text-xl font-bold tracking-tight">시간표 생성</h1>
           <p className="break-words text-sm text-muted-foreground">{title}</p>
         </div>
-        <Link href="/admin/timetable" className="shrink-0 text-sm text-muted-foreground hover:text-foreground hover:underline">← 공연 선택</Link>
+        <GigManagementMenu gigId={id} />
       </header>
       {gig.error || performers.error || setlists.error
         ? <p role="alert" className="rounded-xl border border-destructive/30 p-4 text-sm text-destructive">공연·세션 정보를 불러오지 못했습니다. 새로고침해 주세요.</p>

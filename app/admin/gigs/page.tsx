@@ -8,25 +8,26 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "공연 관리",
-  description: "공연별 참여자와 신청 비고 확인",
+  description: "공연 목록 및 공연별 관리",
 };
 
 export default async function AdminGigsPage() {
   const supabase = await createClient();
   const { data: gigs, error } = await supabase
     .from("gigs")
-    .select("id, title, perform_date, visibility, performers(id), gig_rsvps(id, status, review_status, note)")
+    .select("id, title, perform_date, visibility, performers(user_id), gig_rsvps(user_id, status, review_status, note)")
     .order("perform_date", { ascending: false });
   if (error) console.error("관리자 공연 목록 조회 실패:", error);
 
   return (
     <div className="w-full space-y-7">
-      <AdminPageHeading title="공연 관리" description="공연을 선택해 확정 참여자와 신청 비고를 확인합니다." aside={<AddGigButton />} />
+      <AdminPageHeading title="공연 관리" description="공연을 추가하거나 선택해 공연별 메뉴를 엽니다." aside={<AddGigButton />} />
       {error ? <p role="alert" className="rounded-xl border border-destructive/30 p-5 text-sm text-destructive">공연 목록을 불러오지 못했습니다. 새로고침해 주세요.</p>
         : !gigs?.length ? <Card><CardContent className="p-6 text-sm text-muted-foreground">등록된 공연이 없습니다.</CardContent></Card>
           : <div className="grid gap-3">
             {gigs.map((gig) => {
-              const pending = gig.gig_rsvps?.filter((rsvp) => rsvp.status === "going" && rsvp.review_status === "pending").length ?? 0;
+              const performerIds = new Set(gig.performers?.map((performer) => performer.user_id));
+              const pending = gig.gig_rsvps?.filter((rsvp) => rsvp.status === "going" && rsvp.review_status === "pending" && !performerIds.has(rsvp.user_id)).length ?? 0;
               const notes = gig.gig_rsvps?.filter((rsvp) => rsvp.note?.trim()).length ?? 0;
               return (
                 <Link key={gig.id} href={`/admin/gigs/${gig.id}`} className="block rounded-xl border border-border/70 bg-card p-4 shadow-sm transition-colors hover:border-primary/50 hover:bg-muted/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
