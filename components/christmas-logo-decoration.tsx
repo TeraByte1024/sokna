@@ -13,41 +13,41 @@ const ornaments = [
   [719, 81], [731, 92], [709, 97], [737, 101], [719, 103],
 ];
 
-const baubleColors = {
-  red: ["#ffe3d6", "#e76570", "#a32842"],
-  gold: ["#fff4cb", "#f1c461", "#ad722d"],
-  ice: ["#f8fdff", "#abd9ed", "#5284a0"],
+const lightColors = {
+  red: { off: "#71534c", core: "#f3b7a1", glow: "#e8977e" },
+  gold: { off: "#736541", core: "#f5dfa6", glow: "#e5c77c" },
+  ice: { off: "#4d625d", core: "#c4dfd9", glow: "#9fc9c8" },
 };
 
-const sceneBaubles = [
-  { x: 722, y: 24, color: "red" },
-  { x: 715, y: 52, color: "gold" },
-  { x: 733, y: 65, color: "ice" },
-  { x: 716, y: 84, color: "red" },
-  { x: 706, y: 94, color: "ice" },
-  { x: 730, y: 94, color: "gold" },
+const lightRows = [
+  [[710, 32, "red"], [722, 35, "gold"], [735, 35, "ice"]],
+  [[706, 60, "ice"], [716, 64, "gold"], [726, 66, "red"], [738, 65, "gold"]],
+  [[708, 86, "red"], [718, 89, "gold"], [727, 90, "ice"], [736, 90, "red"]],
 ] as const;
 
-function SceneBaubles() {
-  const id = useId();
+function SceneLights() {
+  const glow = useId();
 
   return (
     <g>
       <defs>
-        {Object.entries(baubleColors).map(([color, [shine, face, shade]]) => (
-          <radialGradient key={color} id={`${id}-${color}`} cx="33%" cy="29%" r="75%">
-            <stop stopColor={shine} />
-            <stop offset=".43" stopColor={face} />
-            <stop offset="1" stopColor={shade} />
+        {Object.entries(lightColors).map(([color, { glow: tint }]) => (
+          <radialGradient key={color} id={`${glow}-${color}`}>
+            <stop offset="0" stopColor={tint} stopOpacity=".65" />
+            <stop offset=".48" stopColor={tint} stopOpacity=".27" />
+            <stop offset="1" stopColor={tint} stopOpacity="0" />
           </radialGradient>
         ))}
       </defs>
-      {sceneBaubles.map(({ x, y, color }) => (
-        <g key={x}>
-          <rect x={x - 1.45} y={y - 5.15} width="2.9" height="2.3" rx=".6" fill="#e3ca98" />
-          <circle cx={x} cy={y} r="4" fill={`url(#${id}-${color})`} />
+      {lightRows.map((lights, row) => lights.map(([x, y, color], index) => (
+        <g key={`${x}-${y}`} data-led-light={(row + index) % 2 === 0 ? "first" : "second"}>
+          <circle cx={x} cy={y} r="1.8" fill={lightColors[color].off} />
+          <g data-led-emission="">
+            <circle cx={x} cy={y} r="6" fill={`url(#${glow}-${color})`} />
+            <circle cx={x} cy={y} r="1.8" fill={lightColors[color].core} />
+          </g>
         </g>
-      ))}
+      )))}
     </g>
   );
 }
@@ -82,7 +82,7 @@ export function ChristmasTreeMark({ className, scene = false }: { className?: st
     <svg aria-hidden="true" viewBox={scene ? "690 -14 64 123" : "690 -23 64 132"} className={className}>
       {treeTiers.map((path) => <path key={path} d={path} fill="#6f985f" />)}
       <ChristmasStar transform={scene ? "translate(721.75 -3.4) scale(.39)" : "translate(721.75 -10) scale(.53)"} />
-      {scene ? <SceneBaubles /> : ornaments.map(([x, y], index) => (
+      {scene ? <SceneLights /> : ornaments.map(([x, y], index) => (
         <circle key={y} cx={x} cy={y} r="1.15" fill={["#ffe09a", "#fff8de", "#ff9d97"][index % 3]} />
       ))}
     </svg>

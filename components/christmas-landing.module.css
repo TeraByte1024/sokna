@@ -90,6 +90,37 @@
   transform: translateX(-50%);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .treeMark [data-led-light="first"] {
+    --led-first: 1;
+    --led-second: 0;
+  }
+
+  .treeMark [data-led-light="second"] {
+    --led-first: 0;
+    --led-second: 1;
+  }
+
+  .treeMark [data-led-emission] {
+    animation: ledCycle 10s ease-in-out infinite;
+  }
+}
+
+@keyframes ledCycle {
+  0%, 25% {
+    opacity: var(--led-first);
+    animation-timing-function: step-end;
+  }
+
+  12.5%, 37.5% {
+    opacity: var(--led-second);
+    animation-timing-function: step-end;
+  }
+
+  50%, 100% { opacity: .3; }
+  75% { opacity: 1; }
+}
+
 .present {
   position: absolute;
   border-radius: 10% / 15%;
