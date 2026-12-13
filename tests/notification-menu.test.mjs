@@ -368,6 +368,7 @@ test("the notification slot stays in the upper-right header on mobile rather tha
   const jsxRuntime = await import("react/jsx-runtime");
   const icon = () => React.createElement("svg", { "aria-hidden": true });
   const { SiteHeaderClient } = loadSource("components/site-header-client.tsx", {
+    "./christmas-gift-button.module.css": { headerLogo: "header-logo" },
     "react/jsx-runtime": jsxRuntime,
     "next/link": { default: ({ href, children, ...props }) => React.createElement("a", { href, ...props }, children), useLinkStatus: () => ({ pending: false }), __esModule: true },
     "next/image": { default: () => React.createElement("img", { alt: "소크나" }), __esModule: true },

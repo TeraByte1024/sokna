@@ -7,7 +7,7 @@ import { ChristmasTreeMark } from "@/components/christmas-logo-decoration";
 import { SiteLayout } from "@/components/site-layout";
 import { Button } from "@/components/ui/button";
 import styles from "@/components/christmas-gift-exchange.module.css";
-import { getChristmasActiveYear, getChristmasGiftClient, getChristmasThemeEnabled } from "@/lib/christmas-gift-server";
+import { getChristmasActiveYear, getChristmasGiftClient, getChristmasManagementYear, getChristmasThemeEnabled } from "@/lib/christmas-gift-server";
 import { CHRISTMAS_GIFTS_PATH } from "@/lib/holiday-preview";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +45,8 @@ async function getGiftExchangeView(year: number, themed: boolean) {
 }
 
 export default async function ChristmasGiftsPage() {
-  const [year, themed] = await Promise.all([getChristmasActiveYear(), getChristmasThemeEnabled()]);
+  const [visibleYear, themed] = await Promise.all([getChristmasActiveYear(), getChristmasThemeEnabled()]);
+  const year = visibleYear ?? await getChristmasManagementYear();
   if (year === null) notFound();
   const introduction = (
     <>
@@ -53,7 +54,12 @@ export default async function ChristmasGiftsPage() {
       <p>한 해를 돌아보며 함께 듣고 싶은 곡을 추천해주세요.</p>
     </>
   );
-  const { content: exchange, hasAction } = await getGiftExchangeView(year, themed);
+  const { content: exchange, hasAction } = visibleYear === null
+    ? {
+      content: <p className={themed ? styles.notice : "text-sm text-muted-foreground"}>현재는 추천곡을 등록하거나 수정할 수 없어요.</p>,
+      hasAction: false,
+    }
+    : await getGiftExchangeView(year, themed);
 
   return (
     <div className={hasAction ? styles.mobileActionLayout : undefined}>

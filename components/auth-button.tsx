@@ -3,11 +3,14 @@ import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { createClient } from "@/lib/supabase/server";
 import { getIsAdmin } from "@/lib/auth-admin";
+import { getChristmasManagementYear } from "@/lib/christmas-gift-server";
 import { getPendingMemberApplications, hasCompletedMemberProfile } from "@/lib/member-application";
 import { UserProfileMenu } from "./user-profile-menu";
 import { LogoutButton } from "./logout-button";
 import { NotificationMenu } from "./notification-menu";
+import { ChristmasGiftButton } from "./christmas-gift-button";
 import { getUnreadNotificationCount } from "@/lib/notifications";
+import { cn } from "@/lib/utils";
 import { ShieldAlert, ShieldCheck, Clock, Ticket, UserRound } from "lucide-react";
 
 function ReservationLink() {
@@ -48,6 +51,7 @@ export async function AuthButton() {
   let hasCompletedProfile = false;
   let userName: string | null = null;
   let marketingOptIn = false;
+  let showChristmasGift = false;
 
   if (user.sub) {
     const { data: userProfile } = await supabase
@@ -72,19 +76,21 @@ export async function AuthButton() {
 
   if (isAdmin) {
     // 관리자일 경우 가입 및 공연 신청 대기 건수 조회
-    const [{ data: pendingApplications }, { count: pendingGigCount }] = await Promise.all([
+    const [{ data: pendingApplications }, { count: pendingGigCount }, christmasYear] = await Promise.all([
       getPendingMemberApplications(supabase),
       supabase.from("gig_rsvps").select("id", { count: "exact", head: true })
         .eq("status", "going").eq("review_status", "pending"),
+      getChristmasManagementYear(),
     ]);
     pendingCount = (pendingApplications?.length ?? 0) + (pendingGigCount ?? 0);
+    showChristmasGift = christmasYear !== null;
   }
 
   return (
-    <div className="flex items-center gap-2.5 text-xs sm:text-sm">
+    <div className={cn("flex items-center gap-2.5 text-xs sm:text-sm", showChristmasGift && "max-sm:gap-1.5")}>
       {/* 관리자 바로가기 버튼 */}
       {isAdmin && (
-        <Button asChild size="sm" variant="outline" className="h-8 gap-1.5 border-primary/40 hover:border-primary">
+        <Button asChild size="sm" variant="outline" className={cn("h-8 gap-1.5 border-primary/40 hover:border-primary", showChristmasGift && "max-sm:px-2")}>
           <Link href="/admin/approvals">
             {pendingCount > 0 ? (
               <ShieldAlert className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
@@ -109,6 +115,7 @@ export async function AuthButton() {
         </Badge>
       )}
 
+      {showChristmasGift && <ChristmasGiftButton />}
       <NotificationMenu key={user.sub} userId={user.sub} initialUnreadCount={unreadNotificationCount} />
       <ReservationLink />
       <Link

@@ -3,6 +3,7 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDays, House, LoaderCircle, Ticket } from "lucide-react";
+import christmasGiftStyles from "./christmas-gift-button.module.css";
 import { SoknaLogo } from "@/components/sokna-logo";
 import { cn } from "@/lib/utils";
 
@@ -46,7 +47,7 @@ export function SiteHeaderClient({ authButton, leading }: SiteHeaderClientProps)
         <div className="flex h-14 w-full max-w-5xl items-center justify-between gap-3 px-5 text-sm md:h-16">
           <div className="flex min-w-0 items-center gap-3 font-semibold sm:gap-5">
             {leading}
-            <Link href="/" className="flex shrink-0 items-center transition-opacity hover:opacity-90">
+            <Link href="/" className={cn("flex shrink-0 items-center transition-opacity hover:opacity-90", christmasGiftStyles.headerLogo)}>
               <SoknaLogo />
             </Link>
 

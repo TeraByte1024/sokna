@@ -41,7 +41,7 @@ const member = (id, overrides = {}) => ({
 const draft = () => member("social-draft", { generation: null, part: null });
 const fragment = ({ children }) => React.createElement(React.Fragment, null, children);
 
-function fixture(rows, { isAdmin = true, userId = "admin", queryError = null, saveError = null, hiddenSave = false } = {}) {
+function fixture(rows, { isAdmin = true, userId = "admin", queryError = null, saveError = null, hiddenSave = false, christmasYear = null } = {}) {
   const notifications = [];
   const invalidations = [];
   const pushBatches = [];
@@ -49,7 +49,7 @@ function fixture(rows, { isAdmin = true, userId = "admin", queryError = null, sa
   const profileMenus = [];
   const client = {
     auth: {
-      getClaims: async () => ({ data: { claims: { sub: userId, email: `${userId}@example.com` } } }),
+      getClaims: async () => ({ data: { claims: userId ? { sub: userId, email: `${userId}@example.com` } : null } }),
       getUser: async () => ({ data: { user: { id: userId, email: `${userId}@example.com`, user_metadata: {} } } }),
       exchangeCodeForSession: async () => ({ data: { user: { id: userId } }, error: null }),
     },
@@ -100,6 +100,7 @@ function fixture(rows, { isAdmin = true, userId = "admin", queryError = null, sa
     "next/cache": { revalidatePath: (...args) => invalidations.push(args) },
     "next/navigation": { redirect: (url) => { throw new Error(`redirect:${url}`); } },
     "@/lib/auth-admin": { getIsAdmin: async () => isAdmin },
+    "@/lib/christmas-gift-server": { getChristmasManagementYear: async () => christmasYear },
     "@/lib/supabase/server": { createClient: async () => client },
     "@/lib/supabase/service": { createServiceClient: () => client },
     "@/lib/push-notifications": {
@@ -109,6 +110,7 @@ function fixture(rows, { isAdmin = true, userId = "admin", queryError = null, sa
     "./logout-button": { LogoutButton: () => React.createElement("button", null, "로그아웃") },
     "@/components/logout-button": { LogoutButton: () => React.createElement("button", null, "로그아웃") },
     "./notification-menu": { NotificationMenu: () => null },
+    "./christmas-gift-button.module.css": {},
     "@/lib/notifications": { getUnreadNotificationCount: async () => 0 },
     "@/components/site-layout": { SiteLayout: fragment },
     "@/components/page-container": { PageContainer: fragment },
@@ -123,6 +125,20 @@ function fixture(rows, { isAdmin = true, userId = "admin", queryError = null, sa
   };
   return { client, notifications, invalidations, pushBatches, writes, profileMenus, load: (file) => loadSource(file, mocks) };
 }
+
+test("the private header recommendation link needs an administrator with a management year", async () => {
+  for (const [userId, isAdmin, christmasYear, expected] of [
+    ["admin", true, 2026, true],
+    ["admin", true, null, false],
+    ["member", false, 2026, false],
+    [null, false, null, false],
+  ]) {
+    const f = fixture([member(userId, { status: "approved" })], { userId, isAdmin, christmasYear });
+    const html = renderToStaticMarkup(await f.load("components/auth-button.tsx").AuthButton());
+    assert.equal(html.includes('href="/christmas/gifts"'), expected);
+    assert.equal(html.includes('aria-label="크리스마스 추천곡 응모"'), expected);
+  }
+});
 
 test("admin initial and refreshed lists exclude social drafts and malformed profiles", async () => {
   const f = fixture([

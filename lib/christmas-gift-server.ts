@@ -54,8 +54,17 @@ export const getChristmasActiveYear = cache(async () => {
   return !error && isChristmasYear(data) ? data : null;
 });
 
+export const getChristmasManagementYear = cache(async () => {
+  if (!(await getIsAdmin())) return null;
+  const client = await getChristmasGiftClient();
+  if (!client) return null;
+  const { data, error } = await client.rpc("get_christmas_event_years");
+  return !error && isChristmasYear(data?.activeYear) ? data.activeYear : null;
+});
+
 export const getChristmasEventVisibility = cache(async () => await getChristmasActiveYear() !== null);
 
 export const getChristmasThemeEnabled = cache(async () =>
-  await getChristmasEventVisibility() && (await cookies()).get(CHRISTMAS_THEME_COOKIE)?.value !== "off"
+  (await getChristmasEventVisibility() || await getChristmasManagementYear() !== null) &&
+  (await cookies()).get(CHRISTMAS_THEME_COOKIE)?.value !== "off"
 );
