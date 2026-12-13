@@ -39,7 +39,7 @@ export const canUseLocalChristmasEvent = cache(async () => canUseChristmasDataba
 
 export const getChristmasGiftClient = cache(async () => {
   if (await canUseLocalChristmasEvent()) return await createClient() as unknown as SupabaseClient<ChristmasDatabase>;
-  if (process.env.NODE_ENV !== "production" || process.env.SOKNA_CHRISTMAS_PRIVATE_TEST !== "1") return null;
+  if (process.env.NODE_ENV !== "production") return null;
   if (!(await getIsAdmin())) return null;
 
   const client = await createClient() as unknown as SupabaseClient<ChristmasDatabase>;

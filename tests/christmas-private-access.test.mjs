@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadTs } from "./helpers/load-ts.mjs";
 
-function fixture({ nodeEnv = "production", flag, admin = false, allowed = false, rpcError = null, local = false } = {}) {
+function fixture({ nodeEnv = "production", admin = false, allowed = false, rpcError = null, local = false } = {}) {
   const checks = [];
   const client = {
     rpc: async (name) => {
@@ -27,37 +27,29 @@ function fixture({ nodeEnv = "production", flag, admin = false, allowed = false,
       },
     },
   }, {
-    process: { env: { NODE_ENV: nodeEnv, NEXT_PUBLIC_SUPABASE_URL: local ? "http://127.0.0.1:55493" : "https://project.supabase.co", SOKNA_CHRISTMAS_PRIVATE_TEST: flag } },
+    process: { env: { NODE_ENV: nodeEnv, NEXT_PUBLIC_SUPABASE_URL: local ? "http://127.0.0.1:55493" : "https://project.supabase.co" } },
   });
   return { getChristmasGiftClient, client, checks };
 }
 
-test("the production route stays disabled by default, before authentication or RPC", async () => {
-  for (const flag of [undefined, "0", "true"]) {
-    const state = fixture({ flag, admin: true, allowed: true });
-    assert.equal(await state.getChristmasGiftClient(), null);
-    assert.deepEqual(state.checks, []);
-  }
-});
-
-test("the production route requires both an admin session and an exact database allowlist match", async () => {
-  const nonadmin = fixture({ flag: "1", allowed: true });
+test("the production route requires both an admin session and an exact database allowlist match without a feature flag", async () => {
+  const nonadmin = fixture({ allowed: true });
   assert.equal(await nonadmin.getChristmasGiftClient(), null);
   assert.deepEqual(nonadmin.checks, ["admin"]);
   for (const options of [{ allowed: false }, { allowed: true, rpcError: { code: "PGRST202" } }]) {
-    const state = fixture({ flag: "1", admin: true, ...options });
+    const state = fixture({ admin: true, ...options });
     assert.equal(await state.getChristmasGiftClient(), null);
     assert.deepEqual(state.checks, ["admin", "client", "can_access_christmas_private_test"]);
   }
-  const state = fixture({ flag: "1", admin: true, allowed: true });
+  const state = fixture({ admin: true, allowed: true });
   assert.equal(await state.getChristmasGiftClient(), state.client);
   assert.deepEqual(state.checks, ["admin", "client", "can_access_christmas_private_test"]);
 });
 
-test("the existing loopback fixture remains available separately from production opt-in", async () => {
+test("the existing loopback fixture remains available separately from production access", async () => {
   const local = fixture({ nodeEnv: "development", local: true });
   assert.equal(await local.getChristmasGiftClient(), local.client);
-  const external = fixture({ nodeEnv: "development", flag: "1", admin: true, allowed: true });
+  const external = fixture({ nodeEnv: "development", admin: true, allowed: true });
   assert.equal(await external.getChristmasGiftClient(), null);
   assert.deepEqual(external.checks, []);
 });
