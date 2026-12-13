@@ -5,10 +5,11 @@ import { getIsAdmin } from "@/lib/auth-admin";
 import { getChristmasGiftClient } from "@/lib/christmas-gift-server";
 import { readChristmasEventSettings } from "@/lib/christmas-event-settings";
 import { isChristmasYear } from "@/lib/christmas-gifts";
-import { ADMIN_CHRISTMAS_PATH, CHRISTMAS_GIFTS_PATH } from "@/lib/holiday-preview";
+import { ADMIN_CHRISTMAS_PATH, ADMIN_EVENTS_PATH, CHRISTMAS_GIFTS_PATH } from "@/lib/holiday-preview";
 
 function refreshChristmasPages() {
   revalidatePath(CHRISTMAS_GIFTS_PATH);
+  revalidatePath(ADMIN_EVENTS_PATH);
   revalidatePath(ADMIN_CHRISTMAS_PATH);
 }
 

@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { loadTs } from "./helpers/load-ts.mjs";
 
 function fixture({ nodeEnv = "production", admin = false, allowed = false, rpcError = null, local = false } = {}) {
@@ -52,4 +54,24 @@ test("the existing loopback fixture remains available separately from production
   const external = fixture({ nodeEnv: "development", admin: true, allowed: true });
   assert.equal(await external.getChristmasGiftClient(), null);
   assert.deepEqual(external.checks, []);
+});
+
+test("both administrator menus expose events when the administrator can use the direct route", async () => {
+  for (const allowed of [true, false]) {
+    const { getChristmasGiftClient } = fixture({ admin: true, allowed });
+    const dependencies = {
+      "next/navigation": { usePathname: () => "/admin/events/christmas" },
+      "@/components/site-layout": {
+        SiteLayout: ({ headerLeading, children }) => createElement("main", null, headerLeading, children),
+      },
+      "@/lib/auth-admin": { getIsAdmin: async () => true },
+      "@/lib/christmas-gift-server": { getChristmasGiftClient },
+    };
+    const { default: AdminLayout } = loadTs("app/admin/layout.tsx", dependencies);
+    const markup = renderToStaticMarkup(await AdminLayout({ children: null }));
+    assert.equal(markup.match(/href="\/admin\/events"/g)?.length ?? 0, allowed ? 2 : 0);
+    assert.equal(markup.match(/href="\/admin\/events\/christmas"/g)?.length ?? 0, allowed ? 2 : 0);
+    assert.equal(markup.match(/aria-current="page"/g)?.length ?? 0, allowed ? 2 : 0);
+    assert.equal(markup.match(/href="\/admin\/gigs"/g)?.length ?? 0, 2);
+  }
 });
