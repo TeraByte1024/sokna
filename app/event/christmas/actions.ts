@@ -1,7 +1,7 @@
 "use server";
 
 import { CHRISTMAS_MESSAGE_LIMIT, CHRISTMAS_SUBMISSIONS_CLOSED, isChristmasYear, parseChristmasVideoId, type ChristmasActionResult } from "@/lib/christmas-gifts";
-import { getChristmasSubmissionClient } from "@/lib/christmas-gift-server";
+import { getChristmasAdminAccess, getChristmasSubmissionClient } from "@/lib/christmas-gift-server";
 
 const unavailable = { ok: false, message: "지금은 크리스마스 이벤트에 참여할 수 없어요." } as const;
 
@@ -19,7 +19,11 @@ export async function saveChristmasGift(year: number, form: FormData): Promise<C
     return { ok: false, message: `메시지는 ${CHRISTMAS_MESSAGE_LIMIT}자까지 남길 수 있어요.` };
   }
 
-  const { data, error } = await client.rpc("save_christmas_gift", { p_year: year, p_video_id: videoId, p_message: message });
+  const args = { p_year: year, p_video_id: videoId, p_message: message };
+  const memberResult = await client.rpc("save_christmas_gift", args);
+  const { data, error } = memberResult.error?.code === "P0002" && await getChristmasAdminAccess()
+    ? await client.rpc("save_christmas_admin_gift", args)
+    : memberResult;
   if (error?.code === "P0002") return { ...unavailable, refresh: true };
   if (error?.code === "P0001" && error.message === "submissions_closed") {
     return { ok: false, message: CHRISTMAS_SUBMISSIONS_CLOSED, refresh: true };

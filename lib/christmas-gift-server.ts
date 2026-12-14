@@ -8,10 +8,14 @@ import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { isChristmasYear, type ChristmasDrawStatus, type ChristmasEventSettings, type ChristmasEventYears, type ChristmasGiftState } from "@/lib/christmas-gifts";
 
+type PublicFunctions = Database["public"]["Functions"];
+
 type ChristmasRpc = {
   can_access_christmas_private_test: { Args: Record<PropertyKey, never>; Returns: boolean };
   get_christmas_gift_state: { Args: { p_year: number }; Returns: ChristmasGiftState };
   save_christmas_gift: { Args: { p_year: number; p_video_id: string; p_message: string }; Returns: ChristmasGiftState };
+  get_christmas_admin_gift_state: { Args: PublicFunctions["get_christmas_admin_gift_state"]["Args"]; Returns: ChristmasGiftState };
+  save_christmas_admin_gift: { Args: PublicFunctions["save_christmas_admin_gift"]["Args"]; Returns: ChristmasGiftState };
   get_christmas_draw_status: { Args: { p_year: number }; Returns: ChristmasDrawStatus };
   pick_christmas_gift: { Args: { p_year: number }; Returns: ChristmasDrawStatus };
   reset_christmas_draw: { Args: { p_year: number }; Returns: ChristmasDrawStatus };
@@ -31,7 +35,7 @@ type ChristmasRpc = {
   };
 };
 
-// The linked schema types remain unchanged until the migration is applied remotely.
+// Use concrete Christmas JSON response types and include the settings RPC used by the local fixture.
 type ChristmasDatabase<Functions = ChristmasRpc> = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Functions"> & { Functions: Functions };
 };

@@ -251,21 +251,31 @@ test("Christmas settings interpret Seoul time and validate the member event wind
   assert.match(readChristmasEventSettings(form).error, /운영 시작/);
 });
 
-test("Christmas member submissions carry the year of the form and refresh when registration closes", async () => {
+test("Christmas submissions carry the form year, respect the switch, and let administrators save outside the event", async () => {
   const calls = [];
+  let isAdmin = false;
+  const saved = { entry: { videoId: "dQw4w9WgXcQ", message: "추천 메시지" }, eventEndsAt: null, submissionsOpen: true };
   const { saveChristmasGift } = loadTs("app/event/christmas/actions.ts", {
-    "@/lib/christmas-gift-server": { getChristmasSubmissionClient: async () => ({
-      rpc: async (...args) => {
-        calls.push(args);
-        return { error: { code: "P0001", message: "submissions_closed" } };
-      },
-    }) },
+    "@/lib/christmas-gift-server": {
+      getChristmasAdminAccess: async () => isAdmin ? { readOnly: true } : null,
+      getChristmasSubmissionClient: async () => ({
+        rpc: async (name, args) => {
+          calls.push([name, args]);
+          if (name === "save_christmas_admin_gift") return { data: saved };
+          if (isAdmin) return { error: { code: "P0002" } };
+          return { error: { code: "P0001", message: "submissions_closed" } };
+        },
+      }),
+    },
   });
   const form = new FormData();
   form.set("youtube", "https://youtu.be/dQw4w9WgXcQ");
   form.set("message", "  추천 메시지  ");
   assert.deepEqual(await saveChristmasGift(2027, form), { ok: false, message: "추천곡 등록과 수정이 마감됐어요.", refresh: true });
-  assert.deepEqual(calls, [["save_christmas_gift", { p_year: 2027, p_video_id: "dQw4w9WgXcQ", p_message: "추천 메시지" }]]);
+  isAdmin = true;
+  assert.deepEqual(await saveChristmasGift(2027, form), { ok: true, state: saved });
+  const args = { p_year: 2027, p_video_id: "dQw4w9WgXcQ", p_message: "추천 메시지" };
+  assert.deepEqual(calls, [["save_christmas_gift", args], ["save_christmas_gift", args], ["save_christmas_admin_gift", args]]);
 });
 
 test("Christmas admin settings save together and draw controls reject a stale event year", async () => {

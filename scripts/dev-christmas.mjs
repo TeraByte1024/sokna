@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { asChristmasRole, members, openChristmasDatabase, prepareChristmasManagementFixture } from "../tests/fixtures/christmas-db.mjs";
+import { asChristmasRole, members, openChristmasDatabase, prepareChristmasAdminFixture } from "../tests/fixtures/christmas-db.mjs";
 import { loadTs } from "../tests/helpers/load-ts.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -24,6 +24,8 @@ const consentRows = documents.map(({ kind, postedOn, hash }) => ({
 const rpcSql = new Map([
   ["get_christmas_gift_state", ["SELECT public.get_christmas_gift_state($1) AS data", ["p_year"]]],
   ["save_christmas_gift", ["SELECT public.save_christmas_gift($1, $2, $3) AS data", ["p_year", "p_video_id", "p_message"]]],
+  ["get_christmas_admin_gift_state", ["SELECT public.get_christmas_admin_gift_state($1) AS data", ["p_year"]]],
+  ["save_christmas_admin_gift", ["SELECT public.save_christmas_admin_gift($1, $2, $3) AS data", ["p_year", "p_video_id", "p_message"]]],
   ["get_christmas_draw_status", ["SELECT public.get_christmas_draw_status($1) AS data", ["p_year"]]],
   ["pick_christmas_gift", ["SELECT public.pick_christmas_gift($1) AS data", ["p_year"]]],
   ["reset_christmas_draw", ["SELECT public.reset_christmas_draw($1) AS data", ["p_year"]]],
@@ -85,7 +87,7 @@ const db = await openChristmasDatabase(dbDir).catch((error) => {
   throw error;
 });
 try {
-  await prepareChristmasManagementFixture(db);
+  await prepareChristmasAdminFixture(db);
   await db.exec(`CREATE SCHEMA IF NOT EXISTS christmas_local;
     CREATE TABLE IF NOT EXISTS christmas_local.launch_initialized (id boolean PRIMARY KEY DEFAULT true CHECK(id))`);
   const { rows: [lifecycle] } = await db.query(`SELECT EXISTS (SELECT 1 FROM christmas_local.launch_initialized) AS launched,

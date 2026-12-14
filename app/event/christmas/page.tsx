@@ -22,7 +22,7 @@ function giftDraft(year: number, themed: boolean, draftNotice: string, initialSt
   };
 }
 
-async function getGiftExchangeView(year: number, themed: boolean) {
+async function getGiftExchangeView(year: number, themed: boolean, adminOutsideEvent: boolean) {
   const notice = themed ? styles.notice : "space-y-3 text-sm text-muted-foreground";
   const unavailable = { content: <p className={notice}>크리스마스 이벤트를 지금 이용할 수 없어요.</p>, hasAction: false };
   const client = await getChristmasSubmissionClient();
@@ -42,15 +42,16 @@ async function getGiftExchangeView(year: number, themed: boolean) {
       ),
     };
   }
-  const { data, error } = await client.rpc("get_christmas_gift_state", { p_year: year });
+  const rpc = adminOutsideEvent ? "get_christmas_admin_gift_state" : "get_christmas_gift_state";
+  const { data, error } = await client.rpc(rpc, { p_year: year });
   if (error?.code === "42501") {
-    if (await getChristmasAdminAccess()) {
+    if (adminOutsideEvent || await getChristmasAdminAccess()) {
       return giftDraft(year, themed, "승인된 소크나 부원은 입력한 추천곡을 저장할 수 있어요.");
     }
     return { content: <p className={notice}>승인된 소크나 부원만 크리스마스 이벤트에 참여할 수 있어요.</p>, hasAction: false };
   }
   if (error || !data) return unavailable;
-  if (!data.submissionsOpen && await getChristmasAdminAccess()) {
+  if (!data.submissionsOpen && (adminOutsideEvent || await getChristmasAdminAccess())) {
     return giftDraft(year, themed, CHRISTMAS_SUBMISSIONS_CLOSED, data);
   }
   return {
@@ -63,9 +64,7 @@ export default async function ChristmasGiftsPage() {
   const [visibleYear, themed] = await Promise.all([getChristmasSubmissionYear(), getChristmasGiftThemeEnabled()]);
   const year = visibleYear ?? await getChristmasManagementYear();
   if (year === null) notFound();
-  const { content: exchange, hasAction } = visibleYear === null
-    ? giftDraft(year, themed, "접수가 열리면 추천곡을 저장할 수 있어요.")
-    : await getGiftExchangeView(year, themed);
+  const { content: exchange, hasAction } = await getGiftExchangeView(year, themed, visibleYear === null);
 
   return (
     <SiteLayout className={hasAction ? styles.mobileActionLayout : undefined}>

@@ -15,7 +15,7 @@ function fixture({
       checks.push(name);
       if (name === "get_christmas_event_years") return { data: { activeYear: managementYear, years: [managementYear] }, error: null };
       if (name === "get_christmas_active_year") return { data: visibleYear, error: null };
-      if (name === "get_christmas_gift_state") return { data: giftState, error: giftError };
+      if (name === "get_christmas_gift_state" || name === "get_christmas_admin_gift_state") return { data: giftState, error: giftError };
       if (name === "get_christmas_event_settings") return { data: { visibleNow: false, enabled: true, submissionsOpen: true, eventStartsAt: null, eventEndsAt: null }, error: null };
       if (name === "get_christmas_draw_status") return { data: { remaining: 2, drawn: 1, latestPick: null }, error: null };
       return { data: allowed, error: rpcError };
@@ -99,14 +99,16 @@ test("the gifts page keeps the administrator form available and only enables eli
   const fragment = ({ children }) => createElement("main", null, children);
   const productionAdmin = { admin: true, allowed: true };
   const closed = { entry: { videoId: "dQw4w9WgXcQ", message: "저장된 추천곡" }, eventEndsAt: null, submissionsOpen: false };
+  const open = { ...closed, submissionsOpen: true };
   for (const { options, form, save, message } of [
-    { options: productionAdmin, form: true, save: false, message: /접수가 열리면 추천곡을 저장/ },
-    { options: { ...productionAdmin, nodeEnv: "development" }, form: true, save: false, message: /접수가 열리면 추천곡을 저장/ },
-    { options: { ...productionAdmin, nodeEnv: "development", visibleYear: 2026, giftState: { ...closed, submissionsOpen: true } }, form: true, save: true, message: /선택한 곡과 작성한 내용/ },
-    { options: { ...productionAdmin, visibleYear: 2026, giftState: closed }, form: true, save: false, message: /추천곡 등록과 수정이 마감/ },
-    { options: { ...productionAdmin, visibleYear: 2026, giftState: { ...closed, submissionsOpen: true } }, form: true, save: true, message: /선택한 곡과 작성한 내용/ },
-    { options: { ...productionAdmin, visibleYear: 2026, giftError: { code: "42501" } }, form: true, save: false, message: /승인된 소크나 부원은 입력한 추천곡을 저장/ },
+    { options: { ...productionAdmin, giftState: open }, form: true, save: true, message: /선택한 곡과 작성한 내용/ },
+    { options: { ...productionAdmin, nodeEnv: "development", giftState: open }, form: true, save: true, message: /선택한 곡과 작성한 내용/ },
+    { options: { ...productionAdmin, local: true, nodeEnv: "development", giftState: open }, form: true, save: true, message: /선택한 곡과 작성한 내용/ },
+    { options: { ...productionAdmin, giftState: closed }, form: true, save: false, message: /추천곡 등록과 수정이 마감/ },
+    { options: { ...productionAdmin, visibleYear: 2026, giftState: open }, form: true, save: true, message: /선택한 곡과 작성한 내용/ },
+    { options: { ...productionAdmin, giftError: { code: "42501" } }, form: true, save: false, message: /승인된 소크나 부원은 입력한 추천곡을 저장/ },
     { options: { local: true, nodeEnv: "development", visibleYear: 2026, giftState: closed }, form: false, message: /내 추천곡/ },
+    { options: { local: true, nodeEnv: "development" } },
     { options: { admin: true, allowed: false } },
     { options: { admin: false, allowed: true } },
   ]) {
@@ -128,8 +130,10 @@ test("the gifts page keeps the administrator form available and only enables eli
       continue;
     }
     const html = renderToStaticMarkup(await Page());
+    assert.ok(server.checks.includes(options.visibleYear ? "get_christmas_gift_state" : "get_christmas_admin_gift_state"));
     assert.match(html, /Goodbye 2026/);
     assert.match(html, message);
+    assert.doesNotMatch(html, /접수가 열리면 추천곡을 저장/);
     assert.equal(html.includes('aria-label="추천곡 응모"'), form);
     if (!form) continue;
     assert.match(html, /name="youtube"/);

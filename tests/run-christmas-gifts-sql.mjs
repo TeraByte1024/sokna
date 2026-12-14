@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { asChristmasRole, members, openChristmasDatabase, prepareChristmasManagementFixture } from "./fixtures/christmas-db.mjs";
+import { asChristmasRole, members, openChristmasDatabase, prepareChristmasAdminFixture } from "./fixtures/christmas-db.mjs";
 
 const db = await openChristmasDatabase();
 const [a, b, c, pending, late, admin] = members.map(({ id }) => id);
@@ -196,7 +196,7 @@ try {
   console.log("Christmas enrollment SQL passed: existing administrators are enrolled without changing event settings.");
 
   const saveManagement = "SELECT public.save_christmas_management_settings($1, $2, $3, $4, $5, $6) AS result";
-  await prepareChristmasManagementFixture(db);
+  await prepareChristmasAdminFixture(db);
   const saveSettings = (id, expectedYear, year, options = {}, role = "authenticated") =>
     rpc(role, id, saveManagement, [expectedYear, year, true, options.starts ?? null, options.ends ?? null, options.open ?? true]);
   await assert.rejects(saveSettings(a, 2026, 2028), { code: "42501" });
@@ -216,14 +216,48 @@ try {
   assert.equal((await memberState(admin)).entry.message, "private smoke test");
   assert.equal((await db.query("SELECT message FROM public.christmas_gift_entries WHERE year = 2028 AND author_id = $1", [admin])).rows[0].message, "new year recommendation");
   console.log("Christmas management SQL passed: atomic year and settings changes, stale requests, rollback, and preserved entries.");
+
+  const adminState = "SELECT public.get_christmas_admin_gift_state($1) AS result";
+  const adminSave = "SELECT public.save_christmas_admin_gift($1, $2, $3) AS result";
+  const submission = [2026, "dQw4w9WgXcQ", "admin recommendation"];
+  await db.query("INSERT INTO christmas_private.testers (user_id) VALUES ($1)", [pending]);
+  await db.query("INSERT INTO public.admins (id) VALUES ($1)", [pending]);
+  for (const [role, id] of [["anon", null], ["authenticated", a], ["authenticated", c],
+    ["authenticated", pending], ["service_role", admin]]) {
+    await assert.rejects(rpc(role, id, adminState, [2026]), { code: "42501" });
+    await assert.rejects(rpc(role, id, adminSave, submission), { code: "42501" });
+  }
+  await configure(admin, false);
+  await assert.rejects(memberState(admin), { code: "P0002" });
+  assert.equal((await rpc("authenticated", admin, adminState, [2026])).entry.message, "private smoke test");
+  assert.equal((await rpc("authenticated", admin, adminSave, submission)).entry.message, "admin recommendation");
+  for (const [starts, ends] of [[future, null], [null, past]]) {
+    await configure(admin, true, starts, ends);
+    assert.equal(await rpc("authenticated", admin, "SELECT public.get_christmas_active_year() AS result"), null);
+    const updated = [2026, "E8gmARGvPlI", "edited outside the event window"];
+    assert.equal((await rpc("authenticated", admin, adminSave, updated)).entry.videoId, updated[1]);
+  }
+  await assert.rejects(rpc("authenticated", admin, adminState, [2028]), { code: "P0002" });
+  await assert.rejects(rpc("authenticated", admin, adminSave, [2028, ...submission.slice(1)]), { code: "P0002" });
+  await setSubmissions(admin, false);
+  await assert.rejects(rpc("authenticated", admin, adminSave, submission), closed);
+  assert.deepEqual((await rpc("authenticated", admin, adminState, [2026])).entry, {
+    videoId: "E8gmARGvPlI", message: "edited outside the event window",
+  });
+  assert.equal((await db.query("SELECT count(*)::int AS count FROM public.christmas_gift_entries WHERE year = 2026 AND author_id = $1", [admin])).rows[0].count, 1);
+  console.log("Christmas admin submissions SQL passed: private create and edit, active year, approval, and registration switch.");
 } finally {
   await db.close();
 }
 
 const localDb = await openChristmasDatabase();
 try {
-  await prepareChristmasManagementFixture(localDb);
-  await prepareChristmasManagementFixture(localDb);
+  await prepareChristmasAdminFixture(localDb);
+  await prepareChristmasAdminFixture(localDb);
+  const saveWithoutVisibility = (actor) => asChristmasRole(localDb, "authenticated", actor, (tx) =>
+    tx.query("SELECT public.save_christmas_admin_gift(2026, 'dQw4w9WgXcQ', 'local admin recommendation') AS result"));
+  await assert.rejects(saveWithoutVisibility(a), { code: "42501" });
+  assert.equal((await saveWithoutVisibility(admin)).rows[0].result.entry.message, "local admin recommendation");
   const settings = (actor) => asChristmasRole(localDb, "authenticated", actor, (tx) =>
     tx.query("SELECT public.save_christmas_management_settings(2026, 2027, true, NULL, NULL, false) AS result"));
   await assert.rejects(settings(a), { code: "42501" });
