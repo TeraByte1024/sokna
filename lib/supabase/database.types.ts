@@ -46,6 +46,7 @@ export type Database = {
           id: string
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -59,6 +60,133 @@ export type Database = {
           name?: string | null
         }
         Relationships: []
+      }
+      christmas_gift_draws: {
+        Row: {
+          author_id: string
+          drawn_at: string
+          message: string
+          recipient_id: string
+          video_id: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          drawn_at?: string
+          message: string
+          recipient_id: string
+          video_id: string
+          year: number
+        }
+        Update: {
+          author_id?: string
+          drawn_at?: string
+          message?: string
+          recipient_id?: string
+          video_id?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "christmas_gift_draws_year_author_id_fkey"
+            columns: ["year", "author_id"]
+            isOneToOne: true
+            referencedRelation: "christmas_gift_entries"
+            referencedColumns: ["year", "author_id"]
+          },
+        ]
+      }
+      christmas_gift_entries: {
+        Row: {
+          author_id: string
+          message: string
+          video_id: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          message?: string
+          video_id: string
+          year: number
+        }
+        Update: {
+          author_id?: string
+          message?: string
+          video_id?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "christmas_gift_entries_year_fkey"
+            columns: ["year"]
+            isOneToOne: false
+            referencedRelation: "christmas_gift_events"
+            referencedColumns: ["year"]
+          },
+        ]
+      }
+      christmas_gift_events: {
+        Row: {
+          active: boolean
+          enabled: boolean
+          event_ends_at: string | null
+          event_starts_at: string | null
+          submissions_open: boolean
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          enabled?: boolean
+          event_ends_at?: string | null
+          event_starts_at?: string | null
+          submissions_open?: boolean
+          year: number
+        }
+        Update: {
+          active?: boolean
+          enabled?: boolean
+          event_ends_at?: string | null
+          event_starts_at?: string | null
+          submissions_open?: boolean
+          year?: number
+        }
+        Relationships: []
+      }
+      christmas_gift_picks: {
+        Row: {
+          author_id: string
+          message: string
+          position: number
+          video_id: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          message: string
+          position: number
+          video_id: string
+          year: number
+        }
+        Update: {
+          author_id?: string
+          message?: string
+          position?: number
+          video_id?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "christmas_gift_picks_year_author_id_fkey"
+            columns: ["year", "author_id"]
+            isOneToOne: true
+            referencedRelation: "christmas_gift_entries"
+            referencedColumns: ["year", "author_id"]
+          },
+        ]
       }
       gig_rsvps: {
         Row: {
@@ -74,6 +202,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           gig_id: number
@@ -144,6 +273,7 @@ export type Database = {
           title: string | null
           visibility: string
         }
+        ComputedFields: never
         Insert: {
           admission_starts_at?: string | null
           advance_booking_deadline?: string | null
@@ -209,6 +339,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string
           created_at?: string
@@ -262,6 +393,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           artist?: string | null
           created_at?: string
@@ -321,13 +453,14 @@ export type Database = {
           push_attempts: number
           push_error: string | null
           push_next_attempt_at: string
-          push_progress: Json
+          push_progress: NonNullable<Json>
           push_sent_at: string | null
           push_status: string
           read_at: string | null
           title: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -339,7 +472,7 @@ export type Database = {
           push_attempts?: number
           push_error?: string | null
           push_next_attempt_at?: string
-          push_progress?: Json
+          push_progress?: NonNullable<Json>
           push_sent_at?: string | null
           push_status?: string
           read_at?: string | null
@@ -357,7 +490,7 @@ export type Database = {
           push_attempts?: number
           push_error?: string | null
           push_next_attempt_at?: string
-          push_progress?: Json
+          push_progress?: NonNullable<Json>
           push_sent_at?: string | null
           push_status?: string
           read_at?: string | null
@@ -377,6 +510,7 @@ export type Database = {
           id: string
           instruction: string
         }
+        ComputedFields: never
         Insert: {
           account_number: string
           active?: boolean
@@ -409,6 +543,7 @@ export type Database = {
           photo_url: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           gig_id: number
@@ -452,6 +587,7 @@ export type Database = {
           title: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string
@@ -477,6 +613,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_name?: string | null
@@ -509,6 +646,7 @@ export type Database = {
           last_viewed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           gig_id: number
           last_viewed_at?: string
@@ -553,6 +691,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           artist?: string | null
           created_at?: string
@@ -613,6 +752,7 @@ export type Database = {
           reference: string
           reservation_id: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           actor_id?: string | null
@@ -659,6 +799,7 @@ export type Database = {
           id: string
           reservation_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -701,7 +842,7 @@ export type Database = {
           created_at: string
           depositor: string
           gig_id: number
-          gig_snapshot: Json
+          gig_snapshot: NonNullable<Json>
           id: string
           notice_snapshot: string
           paid_amount: number
@@ -722,6 +863,7 @@ export type Database = {
           user_id: string | null
           version: number
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           account_snapshot?: Json | null
@@ -737,7 +879,7 @@ export type Database = {
           created_at?: string
           depositor: string
           gig_id: number
-          gig_snapshot: Json
+          gig_snapshot: NonNullable<Json>
           id?: string
           notice_snapshot: string
           paid_amount?: number
@@ -773,7 +915,7 @@ export type Database = {
           created_at?: string
           depositor?: string
           gig_id?: number
-          gig_snapshot?: Json
+          gig_snapshot?: NonNullable<Json>
           id?: string
           notice_snapshot?: string
           paid_amount?: number
@@ -821,6 +963,7 @@ export type Database = {
           document_version: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string
           document_content: string
@@ -855,6 +998,7 @@ export type Database = {
           part: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           applied_at?: string
           approved_at?: string | null
@@ -890,6 +1034,10 @@ export type Database = {
     Functions: {
       approve_member_with_notification: {
         Args: { p_user_id: string }
+        Returns: boolean
+      }
+      can_access_christmas_private_test: {
+        Args: Record<PropertyKey, never>
         Returns: boolean
       }
       consume_guest_ticket_attempt: {
@@ -935,9 +1083,28 @@ export type Database = {
         Returns: string
       }
       delete_my_account: { Args: { p_confirmation: string }; Returns: boolean }
+      get_christmas_active_year: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      get_christmas_admin_gift_state: {
+        Args: { p_year: number }
+        Returns: Json
+      }
+      get_christmas_draw_status: { Args: { p_year: number }; Returns: Json }
+      get_christmas_event_settings: { Args: { p_year: number }; Returns: Json }
+      get_christmas_event_visibility: {
+        Args: { p_year: number }
+        Returns: boolean
+      }
+      get_christmas_event_years: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_christmas_gift_state: { Args: { p_year: number }; Returns: Json }
       get_ticket_booking_offer: { Args: { p_gig_id: number }; Returns: Json }
-      is_admin: { Args: never; Returns: boolean }
-      is_approved_member: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_approved_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       list_ticket_reservations: {
         Args: {
           p_admin?: boolean
@@ -960,7 +1127,7 @@ export type Database = {
           created_at: string
           depositor: string
           gig_id: number
-          gig_snapshot: Json
+          gig_snapshot: NonNullable<Json>
           id: string
           notice_snapshot: string
           paid_amount: number
@@ -992,10 +1159,16 @@ export type Database = {
         Args: { p_name: string; p_offset?: number; p_phone: string }
         Returns: Json
       }
+      manage_christmas_event_year: {
+        Args: { p_activate: boolean; p_year: number }
+        Returns: Json
+      }
       nomination_session_matches: {
         Args: { p_performer_part: string; p_session_part: string }
         Returns: boolean
       }
+      pick_christmas_gift: { Args: { p_year: number }; Returns: Json }
+      reset_christmas_draw: { Args: { p_year: number }; Returns: Json }
       review_gig_rsvp: {
         Args: {
           p_decision: string
@@ -1004,6 +1177,18 @@ export type Database = {
           p_updated_at: string
         }
         Returns: boolean
+      }
+      save_christmas_admin_gift: {
+        Args: { p_message: string; p_video_id: string; p_year: number }
+        Returns: Json
+      }
+      save_christmas_gift: {
+        Args: { p_message: string; p_video_id: string; p_year: number }
+        Returns: Json
+      }
+      set_christmas_submissions_open: {
+        Args: { p_submissions_open: boolean; p_year: number }
+        Returns: Json
       }
       set_ticket_payment_account: {
         Args: {
@@ -1018,7 +1203,19 @@ export type Database = {
         Args: { p_action: string; p_detail?: string; p_reservation: string }
         Returns: undefined
       }
-      ticket_privacy_notice: { Args: never; Returns: string }
+      ticket_privacy_notice: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      update_christmas_event_settings: {
+        Args: {
+          p_enabled: boolean
+          p_event_ends_at: string
+          p_event_starts_at: string
+          p_year: number
+        }
+        Returns: Json
+      }
       update_ticket_reservation: {
         Args: {
           p_action: string
