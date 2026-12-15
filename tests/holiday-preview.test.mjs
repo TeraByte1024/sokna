@@ -140,26 +140,27 @@ test("local preview bypasses Supabase while an existing route still checks the s
 });
 
 test("the gift link follows event visibility and its decoration follows the saved theme preference", async () => {
-  const profile = { name: "테스트 부원", status: "approved", generation: 40, part: "기타" };
-  const query = {
-    select: () => query,
-    eq: () => query,
-    maybeSingle: async () => ({ data: profile }),
-  };
-
-  for (const [nodeEnv, host, visible, preference] of [
-    ["development", "localhost:3085", true, undefined],
-    ["development", "localhost:3085", true, "off"],
-    ["development", "preview.example.test", false, undefined],
-    ["production", "localhost:3085", false, undefined],
+  for (const [nodeEnv, host, eventVisible, status, visible, preference] of [
+    ["development", "localhost:3085", true, "approved", true],
+    ["development", "localhost:3085", true, "approved", true, "off"],
+    ["development", "preview.example.test", true, "approved", false],
+    ["production", "sokna.example.test", true, "approved", true],
+    ["production", "sokna.example.test", true, "approved", true, "off"],
+    ["production", "sokna.example.test", false, "approved", false],
+    ["production", "sokna.example.test", true, "pending", false],
   ]) {
+    const query = {
+      select: () => query,
+      eq: () => query,
+      maybeSingle: async () => ({ data: { name: "테스트 부원", status, generation: 40, part: "기타" } }),
+    };
     const { AuthButton } = loadTs("components/auth-button.tsx", {
       "next/headers": { headers: async () => new Headers({ host }), cookies: async () => ({ get: () => ({ value: preference }) }) },
       "@/lib/supabase/server": {
         createClient: async () => ({
           auth: { getClaims: async () => ({ data: { claims: { sub: "member" } } }) },
           from: () => query,
-          rpc: async () => ({ data: 2026, error: null }),
+          rpc: async () => ({ data: eventVisible ? 2026 : null, error: null }),
         }),
       },
       "@/lib/auth-admin": { getIsAdmin: async () => false },

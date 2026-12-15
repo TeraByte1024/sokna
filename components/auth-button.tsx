@@ -87,9 +87,8 @@ export async function AuthButton() {
     showAdminGift = christmasYear !== null;
   }
 
-  const showLocalGift = localChristmas && userStatus === "approved" && await getChristmasEventVisibility();
-  const showChristmasGift = showAdminGift || showLocalGift;
-  const christmasTheme = !localChristmas || (showChristmasGift && await getChristmasGiftThemeEnabled());
+  const showChristmasGift = showAdminGift || (userStatus === "approved" && await getChristmasEventVisibility());
+  const christmasTheme = showChristmasGift && await getChristmasGiftThemeEnabled();
 
   return (
     <div className={cn("flex items-center gap-2.5 text-xs sm:text-sm", showChristmasGift && "max-sm:gap-1.5")}>

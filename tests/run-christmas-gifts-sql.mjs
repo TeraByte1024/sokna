@@ -246,6 +246,40 @@ try {
   });
   assert.equal((await db.query("SELECT count(*)::int AS count FROM public.christmas_gift_entries WHERE year = 2026 AND author_id = $1", [admin])).rows[0].count, 1);
   console.log("Christmas admin submissions SQL passed: private create and edit, active year, approval, and registration switch.");
+
+  await db.exec(await readFile(new URL("../supabase/migrations/20261215000000_open_christmas_to_approved_members.sql", import.meta.url), "utf8"));
+  await db.query("DELETE FROM public.admins WHERE id = $1", [pending]);
+  const memberActiveYear = (id) => rpc("authenticated", id, "SELECT public.get_christmas_active_year() AS result");
+  const memberVisibility = (id) => yearRpc("get_christmas_event_visibility", id, "authenticated");
+  assert.equal(await memberActiveYear(a), null);
+  assert.equal(await memberVisibility(a), false);
+  await assert.rejects(memberState(a), { code: "P0002" });
+  await assert.rejects(save(a, "dQw4w9WgXcQ", "outside the event"), { code: "P0002" });
+
+  await configure(admin, true, past, future);
+  assert.equal(await memberActiveYear(a), 2026);
+  assert.equal(await memberVisibility(a), true);
+  assert.equal((await memberState(a)).entry.message, "edited after pick");
+  await assert.rejects(save(a, "dQw4w9WgXcQ", "closed for submissions"), closed);
+  await setSubmissions(admin, true);
+  assert.equal(await canTest(late), false);
+  assert.equal((await save(late, "dQw4w9WgXcQ", "updated member postcard")).entry.message, "updated member postcard");
+  assert.equal((await memberState(a)).entry.message, "edited after pick");
+  await assert.rejects(save(late, "dQw4w9WgXcQ", "stale form", 2028), { code: "P0002" });
+  await assert.rejects(saveSettings(late, 2026, 2028), { code: "42501" });
+  for (const operation of protectedOperations.slice(4)) {
+    await assert.rejects(rpc("authenticated", late, `SELECT public.${operation} AS result`), { code: "42501" });
+  }
+  for (const [role, id] of [["anon", null], ["authenticated", pending], ["service_role", a]]) {
+    for (const operation of protectedOperations.slice(0, 4)) {
+      await assert.rejects(rpc(role, id, `SELECT public.${operation} AS result`), { code: "42501" });
+    }
+  }
+  await saveSettings(admin, 2026, 2028);
+  assert.equal(await memberActiveYear(late), 2028);
+  assert.equal((await memberState(late, "authenticated", 2028)).entry, null);
+  assert.equal((await save(late, "E8gmARGvPlI", "new member postcard", 2028)).entry.message, "new member postcard");
+  console.log("Christmas member launch SQL passed: eligible member edits, event and registration controls, own-entry access, and administrator-only draws.");
 } finally {
   await db.close();
 }

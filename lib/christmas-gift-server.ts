@@ -74,9 +74,12 @@ const getLocalhostChristmasClient = cache(async () => {
   return getPrivateChristmasGiftClient();
 });
 
-export const getChristmasSubmissionClient = cache(async () =>
-  (await getChristmasGiftClient()) ?? getLocalhostChristmasClient()
-);
+export const getChristmasSubmissionClient = cache(async () => {
+  if (process.env.NODE_ENV === "production" || await canUseLocalChristmasEvent()) {
+    return await createClient() as unknown as SupabaseClient<ChristmasDatabase>;
+  }
+  return getLocalhostChristmasClient();
+});
 
 export const getChristmasAdminAccess = cache(async (): Promise<ChristmasAdminAccess | null> => {
   if (!(await getIsAdmin())) return null;
@@ -94,9 +97,7 @@ async function readChristmasActiveYear(client: SupabaseClient<ChristmasDatabase>
   return !error && isChristmasYear(data) ? data : null;
 }
 
-export const getChristmasActiveYear = cache(async () => readChristmasActiveYear(await getChristmasGiftClient()));
-
-export const getChristmasSubmissionYear = cache(async () => readChristmasActiveYear(await getChristmasSubmissionClient()));
+export const getChristmasActiveYear = cache(async () => readChristmasActiveYear(await getChristmasSubmissionClient()));
 
 export const getChristmasManagementYear = cache(async () => {
   const access = await getChristmasAdminAccess();

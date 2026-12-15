@@ -6,7 +6,7 @@ import { loadTs } from "./helpers/load-ts.mjs";
 
 function fixture({
   nodeEnv = "production", admin = false, allowed = false, rpcError = null, local = false, host = "localhost:3000",
-  managementYear = 2026, visibleYear = null, giftState = null, giftError = null,
+  managementYear = 2026, visibleYear = null, visibilityError = null, giftState = null, giftError = null,
 } = {}) {
   const checks = [];
   const client = {
@@ -14,14 +14,14 @@ function fixture({
     rpc: async (name) => {
       checks.push(name);
       if (name === "get_christmas_event_years") return { data: { activeYear: managementYear, years: [managementYear] }, error: null };
-      if (name === "get_christmas_active_year") return { data: visibleYear, error: null };
+      if (name === "get_christmas_active_year") return { data: visibleYear, error: visibilityError };
       if (name === "get_christmas_gift_state" || name === "get_christmas_admin_gift_state") return { data: giftState, error: giftError };
       if (name === "get_christmas_event_settings") return { data: { visibleNow: false, enabled: true, submissionsOpen: true, eventStartsAt: null, eventEndsAt: null }, error: null };
       if (name === "get_christmas_draw_status") return { data: { remaining: 2, drawn: 1, latestPick: null }, error: null };
       return { data: allowed, error: rpcError };
     },
   };
-  const { getChristmasAdminAccess, getChristmasGiftClient, getChristmasActiveYear, getChristmasManagementYear, getChristmasSubmissionClient, getChristmasSubmissionYear } = loadTs("lib/christmas-gift-server.ts", {
+  const { getChristmasAdminAccess, getChristmasGiftClient, getChristmasActiveYear, getChristmasManagementYear, getChristmasSubmissionClient } = loadTs("lib/christmas-gift-server.ts", {
     react: { cache: (fn) => fn },
     "next/headers": { cookies: async () => ({ get: () => undefined }), headers: async () => new Headers({ host }) },
     "@/lib/holiday-preview-request": { canViewHolidayPreviewRequest: async () => local },
@@ -40,10 +40,10 @@ function fixture({
   }, {
     process: { env: { NODE_ENV: nodeEnv, NEXT_PUBLIC_SUPABASE_URL: local ? "http://127.0.0.1:55493" : "https://project.supabase.co" } },
   });
-  return { getChristmasAdminAccess, getChristmasGiftClient, getChristmasActiveYear, getChristmasManagementYear, getChristmasSubmissionClient, getChristmasSubmissionYear, client, checks };
+  return { getChristmasAdminAccess, getChristmasGiftClient, getChristmasActiveYear, getChristmasManagementYear, getChristmasSubmissionClient, client, checks };
 }
 
-test("the production route requires both an admin session and an exact database allowlist match without a feature flag", async () => {
+test("production management still requires both an admin session and an exact database allowlist match", async () => {
   const nonadmin = fixture({ allowed: true });
   assert.equal(await nonadmin.getChristmasGiftClient(), null);
   assert.deepEqual(nonadmin.checks, ["admin"]);
@@ -55,6 +55,16 @@ test("the production route requires both an admin session and an exact database 
   const state = fixture({ admin: true, allowed: true });
   assert.equal(await state.getChristmasGiftClient(), state.client);
   assert.deepEqual(state.checks, ["admin", "client", "can_access_christmas_private_test"]);
+});
+
+test("production submissions use the signed-in member's RPC access without checking the administrator allowlist", async () => {
+  const member = fixture({ visibleYear: 2026 });
+  assert.equal(await member.getChristmasActiveYear(), 2026);
+  assert.deepEqual(member.checks, ["client", "get_christmas_active_year"]);
+  assert.equal(await member.getChristmasAdminAccess(), null);
+
+  const unapproved = fixture({ visibilityError: { code: "42501" } });
+  assert.equal(await unapproved.getChristmasActiveYear(), null);
 });
 
 test("the existing loopback fixture remains available separately from production access", async () => {
@@ -77,7 +87,8 @@ test("localhost can use the hosted submission client only for allowlisted admini
   const options = { nodeEnv: "development", admin: true, allowed: true, visibleYear: 2026 };
   const localhost = fixture(options);
   assert.equal(await localhost.getChristmasGiftClient(), null);
-  assert.equal(await localhost.getChristmasActiveYear(), null);
+  assert.equal(await localhost.getChristmasActiveYear(), 2026);
+  localhost.checks.length = 0;
   assert.equal(await localhost.getChristmasManagementYear(), 2026);
   assert.deepEqual(localhost.checks.filter(check => check !== "admin"), ["client", "can_access_christmas_private_test", "get_christmas_event_years"]);
 
@@ -87,7 +98,6 @@ test("localhost can use the hosted submission client only for allowlisted admini
   assert.equal(await fixture({ ...options, admin: false }).getChristmasManagementYear(), null);
   assert.equal(await fixture({ ...options, allowed: false }).getChristmasManagementYear(), null);
 
-  assert.equal(await localhost.getChristmasSubmissionYear(), 2026);
   assert.equal((await localhost.getChristmasAdminAccess()).readOnly, true);
   assert.equal(await external.getChristmasSubmissionClient(), null);
   assert.equal(await fixture({ ...options, admin: false }).getChristmasSubmissionClient(), null);
@@ -107,6 +117,9 @@ test("the gifts page keeps the administrator form available and only enables eli
     { options: { ...productionAdmin, giftState: closed }, form: true, save: false, message: /추천곡 등록과 수정이 마감/ },
     { options: { ...productionAdmin, visibleYear: 2026, giftState: open }, form: true, save: true, message: /선택한 곡과 작성한 내용/ },
     { options: { ...productionAdmin, giftError: { code: "42501" } }, form: true, save: false, message: /승인된 소크나 부원은 입력한 추천곡을 저장/ },
+    { options: { visibleYear: 2026, giftState: open }, form: true, save: true, message: /선택한 곡과 작성한 내용/ },
+    { options: { visibleYear: 2026, giftState: closed }, form: false, message: /내 추천곡/ },
+    { options: { visibilityError: { code: "42501" } } },
     { options: { local: true, nodeEnv: "development", visibleYear: 2026, giftState: closed }, form: false, message: /내 추천곡/ },
     { options: { local: true, nodeEnv: "development" } },
     { options: { admin: true, allowed: false } },

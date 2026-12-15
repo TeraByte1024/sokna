@@ -5,7 +5,7 @@ import { ChristmasPostage, ChristmasPostcardFront } from "@/components/christmas
 import { SiteLayout } from "@/components/site-layout";
 import { Button } from "@/components/ui/button";
 import styles from "@/components/christmas-gift-exchange.module.css";
-import { getChristmasAdminAccess, getChristmasGiftThemeEnabled, getChristmasManagementYear, getChristmasSubmissionClient, getChristmasSubmissionYear } from "@/lib/christmas-gift-server";
+import { getChristmasActiveYear, getChristmasAdminAccess, getChristmasGiftThemeEnabled, getChristmasManagementYear, getChristmasSubmissionClient } from "@/lib/christmas-gift-server";
 import { CHRISTMAS_SUBMISSIONS_CLOSED, type ChristmasGiftState } from "@/lib/christmas-gifts";
 import { CHRISTMAS_EVENT_PATH } from "@/lib/holiday-preview";
 
@@ -61,7 +61,7 @@ async function getGiftExchangeView(year: number, themed: boolean, adminOutsideEv
 }
 
 export default async function ChristmasGiftsPage() {
-  const [visibleYear, themed] = await Promise.all([getChristmasSubmissionYear(), getChristmasGiftThemeEnabled()]);
+  const [visibleYear, themed] = await Promise.all([getChristmasActiveYear(), getChristmasGiftThemeEnabled()]);
   const year = visibleYear ?? await getChristmasManagementYear();
   if (year === null) notFound();
   const { content: exchange, hasAction } = await getGiftExchangeView(year, themed, visibleYear === null);
