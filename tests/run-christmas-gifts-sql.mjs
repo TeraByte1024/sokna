@@ -197,6 +197,15 @@ try {
 
   const saveManagement = "SELECT public.save_christmas_management_settings($1, $2, $3, $4, $5, $6) AS result";
   await prepareChristmasAdminFixture(db);
+  const savedHistory = await drawStatus();
+  assert.ok(savedHistory.picks.length > 1);
+  assert.equal(savedHistory.picks.length, savedHistory.drawn);
+  assert.deepEqual(savedHistory.picks[0], savedHistory.latestPick);
+  const savedPositions = savedHistory.picks.map(({ position }) => position);
+  assert.deepEqual(savedPositions, savedPositions.toSorted((a, b) => b - a));
+  assert.ok(savedHistory.picks.some(({ message }) => message === "private smoke test"));
+  await assert.rejects(drawStatus(a), { code: "42501" });
+  await assert.rejects(drawStatus(null, "anon"), { code: "42501" });
   const saveSettings = (id, expectedYear, year, options = {}, role = "authenticated") =>
     rpc(role, id, saveManagement, [expectedYear, year, true, options.starts ?? null, options.ends ?? null, options.open ?? true]);
   await assert.rejects(saveSettings(a, 2026, 2028), { code: "42501" });
@@ -280,6 +289,17 @@ try {
   assert.equal((await memberState(late, "authenticated", 2028)).entry, null);
   assert.equal((await save(late, "E8gmARGvPlI", "new member postcard", 2028)).entry.message, "new member postcard");
   console.log("Christmas member launch SQL passed: eligible member edits, event and registration controls, own-entry access, and administrator-only draws.");
+
+  const firstPick = await pick(admin, "authenticated", 2028);
+  const secondPick = await pick(admin, "authenticated", 2028);
+  assert.deepEqual(firstPick.picks, [firstPick.latestPick]);
+  assert.deepEqual(secondPick.picks, [secondPick.latestPick, firstPick.latestPick]);
+  assert.deepEqual(secondPick, await drawStatus(admin, "authenticated", 2028));
+  assert.deepEqual(await yearRpc("reset_christmas_draw", admin, "authenticated", 2028), {
+    drawn: 0, remaining: 2, latestPick: null, picks: [],
+  });
+  assert.deepEqual((await drawStatus()).picks, savedHistory.picks);
+  console.log("Christmas draw history SQL passed: existing picks, latest-first order, same-year refresh, and reset isolation.");
 } finally {
   await db.close();
 }

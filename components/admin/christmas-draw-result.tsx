@@ -1,13 +1,25 @@
 "use client";
 
-import { ArrowUpRight, Share2 } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { christmasVideoUrl, type ChristmasRecommendation } from "@/lib/christmas-gifts";
+import { christmasVideoUrl, type ChristmasDrawPick } from "@/lib/christmas-gifts";
 import paper from "@/components/christmas-gift-exchange.module.css";
 import styles from "./christmas-draw-panel.module.css";
 
-export function ChristmasDrawResult({ gift }: { gift: ChristmasRecommendation }) {
+export function ChristmasDrawResult({ picks, latestPick }: { picks: ChristmasDrawPick[]; latestPick: ChristmasDrawPick }) {
+  const resultId = useId();
+  const pickList = useRef<HTMLUListElement>(null);
+  const [selectedPosition, setSelectedPosition] = useState<number>();
+  const orderedPicks = [...picks].sort((a, b) => a.position - b.position);
+  const gift = picks.find((pick) => pick.position === selectedPosition) ?? latestPick;
+
+  useEffect(() => {
+    const list = pickList.current;
+    if (list) list.scrollLeft = list.scrollWidth - list.clientWidth;
+  }, [latestPick.position]);
+
   const link = christmasVideoUrl(gift.videoId);
 
   async function shareGift() {
@@ -28,23 +40,43 @@ export function ChristmasDrawResult({ gift }: { gift: ChristmasRecommendation })
   }
 
   return (
-    <article className={`${paper.postcardPaper} ${styles.result} space-y-4`}>
-      <h2>뽑은 추천곡</h2>
-      <figure className={`${paper.postcardPhoto} max-w-xl`}>
-        <iframe
-          className={paper.photoMedia}
-          title="뽑은 추천곡 유튜브 플레이어"
-          src={`https://www.youtube-nocookie.com/embed/${gift.videoId}`}
-          loading="lazy"
-          allow="encrypted-media; picture-in-picture"
-          allowFullScreen
-        />
-      </figure>
-      {gift.message && <blockquote className={`${styles.resultMessage} whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]`}>{gift.message}</blockquote>}
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        <Button asChild size="sm" variant="outline" className="min-h-11 gap-1.5 px-2 sm:min-h-8 sm:px-3"><a href={link} target="_blank" rel="noreferrer">유튜브 바로가기<ArrowUpRight className="max-sm:!size-3.5" aria-hidden="true" /></a></Button>
+    <>
+      {picks.length > 1 && (
+        <ul ref={pickList} aria-label="뽑은 추천곡 목록" className={styles.pickList}>
+          {orderedPicks.map((pick) => (
+            <li key={pick.position}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className={styles.pickButton}
+                aria-label={`${pick.position}번째 곡`}
+                aria-controls={resultId}
+                aria-pressed={pick.position === gift.position}
+                onClick={() => setSelectedPosition(pick.position)}
+              >
+                {pick.position}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <article id={resultId} className={`${paper.postcardPaper} ${styles.result} space-y-4`}>
+        <h2>뽑은 추천곡</h2>
+        <figure className={`${paper.postcardPhoto} max-w-xl`}>
+          <iframe
+            key={gift.position}
+            className={paper.photoMedia}
+            title={`${gift.position}번째 추천곡 유튜브 플레이어`}
+            src={`https://www.youtube-nocookie.com/embed/${gift.videoId}`}
+            loading="lazy"
+            allow="encrypted-media; picture-in-picture"
+            allowFullScreen
+          />
+        </figure>
+        {gift.message && <blockquote className={`${styles.resultMessage} whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]`}>{gift.message}</blockquote>}
         <Button size="sm" variant="outline" className="min-h-11 sm:min-h-8" onClick={shareGift}><Share2 aria-hidden="true" />공유하기</Button>
-      </div>
-    </article>
+      </article>
+    </>
   );
 }

@@ -139,7 +139,7 @@ export function ChristmasDrawPanel({ year, initialStatus, initialSettings, readO
 
         {status?.latestPick && (
           <motion.div key={status.latestPick.position} initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-            <ChristmasDrawResult gift={status.latestPick} />
+            <ChristmasDrawResult picks={status.picks ?? [status.latestPick]} latestPick={status.latestPick} />
           </motion.div>
         )}
       </div>

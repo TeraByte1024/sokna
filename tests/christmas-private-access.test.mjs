@@ -294,6 +294,48 @@ test("both administrator menus expose events when the administrator can use the 
   }
 });
 
+test("draw history uses ascending numbers, selects the latest pick, and switches the player, message, and share link", async () => {
+  const newest = { position: 10, videoId: "dQw4w9WgXcQ", message: "새로 뽑은 곡" };
+  const earlier = { position: 2, videoId: "E8gmARGvPlI", message: "앞서 뽑은 곡" };
+  let selection;
+  const copied = [];
+  const { ChristmasDrawResult } = loadTs("components/admin/christmas-draw-result.tsx", {
+    react: {
+      useEffect() {},
+      useId: () => "draw-result",
+      useRef: () => ({ current: null }),
+      useState: () => [selection, (value) => { selection = value; }],
+    },
+    "@/components/ui/button": {
+      Button: ({ children, type, "aria-label": label, "aria-pressed": pressed, "aria-controls": controls }) =>
+        createElement("button", { type, "aria-label": label, "aria-pressed": pressed, "aria-controls": controls }, children),
+    },
+    sonner: { toast: { success() {}, error() {} } },
+    "@/components/christmas-gift-exchange.module.css": {},
+    "./christmas-draw-panel.module.css": {},
+  }, { navigator: { clipboard: { writeText: async (url) => copied.push(url) } } });
+
+  const single = renderToStaticMarkup(ChristmasDrawResult({ picks: [newest], latestPick: newest }));
+  assert.doesNotMatch(single, /뽑은 추천곡 목록|유튜브 바로가기/);
+
+  const picks = [newest, earlier];
+  const current = ChristmasDrawResult({ picks, latestPick: newest });
+  const initialHtml = renderToStaticMarkup(current);
+  assert.match(initialHtml, /aria-label="2번째 곡" aria-pressed="false"[^>]*>2<\/button>.*?aria-label="10번째 곡" aria-pressed="true"[^>]*>10<\/button>/s);
+  assert.match(initialHtml, /embed\/dQw4w9WgXcQ/);
+  assert.match(initialHtml, /새로 뽑은 곡/);
+  const [earlierItem] = current.props.children[0].props.children;
+  earlierItem.props.children.props.onClick();
+  const selected = ChristmasDrawResult({ picks, latestPick: newest });
+  const selectedHtml = renderToStaticMarkup(selected);
+  assert.match(selectedHtml, /embed\/E8gmARGvPlI/);
+  assert.match(selectedHtml, /앞서 뽑은 곡/);
+  assert.doesNotMatch(selectedHtml, /새로 뽑은 곡|유튜브 바로가기/);
+  await selected.props.children[1].props.children.at(-1).props.onClick();
+  assert.deepEqual(copied, ["https://www.youtube.com/watch?v=E8gmARGvPlI"]);
+  assert.deepEqual(picks, [newest, earlier]);
+});
+
 test("localhost administrators can browse live event settings while mutation controls and actions are blocked", async () => {
   for (const [options, readOnly] of [
     [{ nodeEnv: "development", admin: true, allowed: true }, true],

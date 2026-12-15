@@ -6,7 +6,13 @@ export type ChristmasGiftState = {
   eventEndsAt: string | null;
   submissionsOpen: boolean;
 };
-export type ChristmasDrawStatus = { remaining: number; drawn: number; latestPick: (ChristmasRecommendation & { position: number }) | null };
+export type ChristmasDrawPick = ChristmasRecommendation & { position: number };
+export type ChristmasDrawStatus = {
+  remaining: number;
+  drawn: number;
+  latestPick: ChristmasDrawPick | null;
+  picks?: ChristmasDrawPick[];
+};
 export type ChristmasEventSettings = {
   enabled: boolean;
   visibleNow: boolean;

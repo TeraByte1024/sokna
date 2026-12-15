@@ -75,7 +75,6 @@ export async function prepareChristmasAdminFixture(db) {
       to_regprocedure('public.save_christmas_admin_gift(integer,text,text)') AS submission,
       to_regprocedure('christmas_private.require_tester()') AS tester
   `);
-  if (functions.management && functions.submission) return;
   if (!functions.tester) {
     // The fixture uses test accounts without the production allowlist.
     await db.exec(`
@@ -90,6 +89,7 @@ export async function prepareChristmasAdminFixture(db) {
   }
   if (!functions.submission) await db.exec(await readMigration("20261213025000_allow_private_christmas_admin_submissions.sql"));
   if (!functions.management) await db.exec(await readMigration("20261213030000_save_christmas_management_settings.sql"));
+  await db.exec(await readMigration("20261215010000_include_christmas_draw_history.sql"));
 }
 
 export function asChristmasRole(db, role, actor, operation) {

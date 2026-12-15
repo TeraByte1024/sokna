@@ -232,6 +232,38 @@
 }
 
 .settingsFooter .saveButton { min-height: 2.75rem; }
+
+.pickList {
+  display: flex;
+  gap: .45rem;
+  overflow-x: auto;
+  margin-bottom: .6rem;
+  padding: .3rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--letter-rule) transparent;
+}
+
+.pickList li { flex: 0 0 auto; }
+
+.pickList .pickButton {
+  min-height: 2.75rem;
+  min-width: 3rem;
+  padding-inline: .65rem;
+  border-color: var(--paper-edge);
+  border-radius: .6rem;
+  background: var(--paper);
+  color: var(--letter-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.pickList .pickButton:hover,
+.pickList .pickButton[aria-pressed="true"] { background: var(--paper-glow); }
+
+.pickList .pickButton[aria-pressed="true"] {
+  border-color: var(--letter-accent);
+  color: var(--letter-accent);
+}
+
 .result { padding: clamp(1.15rem, 4vw, 1.75rem); }
 .result h2 { font-size: 1.3rem; font-weight: 750; }
 .resultMessage { border-inline-start: 2px solid var(--letter-rule); padding-inline-start: .85rem; }
