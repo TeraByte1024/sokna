@@ -396,7 +396,7 @@ test("Christmas submissions carry the form year, respect the switch, and let adm
   const saved = { entry: { videoId: "dQw4w9WgXcQ", message: "추천 메시지" }, eventEndsAt: null, submissionsOpen: true };
   const { saveChristmasGift } = loadTs("app/event/christmas/actions.ts", {
     "@/lib/christmas-gift-server": {
-      getChristmasAdminAccess: async () => isAdmin ? { readOnly: true } : null,
+      getChristmasAdminAccess: async () => isAdmin ? { rpc: async () => {} } : null,
       getChristmasSubmissionClient: async () => ({
         rpc: async (name, args) => {
           calls.push([name, args]);
@@ -422,10 +422,9 @@ test("Christmas admin settings save together and draw controls reject a stale ev
   let databaseError = null;
   const { saveChristmasEventSettings, pickChristmasGift, resetChristmasDraw } = loadTs("app/admin/events/christmas/actions.ts", {
     "next/cache": { revalidatePath: () => {} },
-    "@/lib/auth-admin": { getIsAdmin: async () => true },
     "@/lib/christmas-gift-server": {
       getChristmasManagementYear: async () => 2026,
-      getChristmasGiftClient: async () => ({
+      getChristmasAdminAccess: async () => ({
         rpc: async (...args) => {
           calls.push(args);
           return { data: {}, error: databaseError };

@@ -1,8 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getIsAdmin } from "@/lib/auth-admin";
-import { getChristmasGiftClient, getChristmasManagementYear } from "@/lib/christmas-gift-server";
+import { getChristmasAdminAccess, getChristmasManagementYear } from "@/lib/christmas-gift-server";
 import { readChristmasEventSettings } from "@/lib/christmas-event-settings";
 import { isChristmasYear } from "@/lib/christmas-gifts";
 import { ADMIN_CHRISTMAS_PATH, ADMIN_EVENTS_PATH, CHRISTMAS_EVENT_PATH } from "@/lib/holiday-preview";
@@ -12,8 +11,8 @@ function refreshChristmasPages() {
 }
 
 export async function saveChristmasEventSettings(expectedYear: number, form: FormData) {
-  const client = await getChristmasGiftClient();
-  if (!client || !(await getIsAdmin())) return { ok: false, message: "이벤트를 설정할 권한이 없습니다." } as const;
+  const client = await getChristmasAdminAccess();
+  if (!client) return { ok: false, message: "이벤트를 설정할 권한이 없습니다." } as const;
   if (!isChristmasYear(expectedYear)) return { ok: false, message: "이벤트 연도를 확인해 주세요." } as const;
   const parsed = readChristmasEventSettings(form);
   if (!parsed.ok) return { ok: false, message: parsed.error } as const;
@@ -34,8 +33,8 @@ export async function saveChristmasEventSettings(expectedYear: number, form: For
 }
 
 async function runChristmasDraw(year: number, rpc: "pick_christmas_gift" | "reset_christmas_draw", failureMessage: string) {
-  const client = await getChristmasGiftClient();
-  if (!client || !(await getIsAdmin())) return { ok: false, message: "선물 뽑기 권한이 없습니다." } as const;
+  const client = await getChristmasAdminAccess();
+  if (!client) return { ok: false, message: "선물 뽑기 권한이 없습니다." } as const;
   if (!isChristmasYear(year) || year !== await getChristmasManagementYear()) {
     return { ok: false, message: "이벤트 연도가 변경됐어요. 새로고침 후 다시 시도해 주세요." } as const;
   }

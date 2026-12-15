@@ -4,54 +4,15 @@
   gap: 1.2rem;
 }
 
-.postcard {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  padding: .45rem;
-}
-
-.illustration .sack {
-  width: min(100%, 6.4rem);
-  margin: .85rem auto 0;
-}
-
-.illustration .sack::after { content: none; }
-
-.sack .sackHat {
-  inset: -39% 61% auto 8%;
-  height: 49%;
-  transform: scaleX(-1) rotate(23deg);
-}
-
-.sackGift {
-  position: absolute;
-  inset: 46% 37% auto auto;
-  width: 27%;
-  height: 33%;
-  color: #ffe2a9;
-}
-
 .letter {
   display: flex;
-  min-width: 0;
   flex-direction: column;
-  margin-top: .5rem;
-  padding: 1rem clamp(.75rem, 3.5vw, 2.3rem) 1.2rem;
-  border-top: 1px dashed var(--letter-rule);
 }
 
 .letterHead {
   display: flex;
   min-height: 3rem;
-  justify-content: space-between;
-  gap: .5rem;
   align-items: flex-start;
-}
-
-.postage {
-  position: relative;
-  margin-inline-start: .85rem;
-  pointer-events: none;
 }
 
 .letterCopy {
@@ -85,7 +46,7 @@
 
 .actions {
   display: grid;
-  grid-template-columns: 1fr .8fr 1fr;
+  grid-template-columns: 1fr .8fr;
   gap: .4rem;
   border-top: 1px solid var(--letter-rule);
   padding-top: .95rem;
@@ -269,24 +230,6 @@
 .resultMessage { border-inline-start: 2px solid var(--letter-rule); padding-inline-start: .85rem; }
 
 @media (min-width: 850px) {
-  .postcard {
-    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
-    gap: .75rem;
-    padding: .7rem;
-  }
-
-  .postcard > .illustration {
-    min-height: 19.25rem;
-    padding: 1.6rem .85rem 1rem;
-  }
-
-  .illustration .sack { width: min(100%, 8rem); margin: 1rem auto .7rem; }
-  .letter {
-    margin-top: 0;
-    padding: 1.45rem;
-    border-top: 0;
-    border-inline-start: 1px dashed var(--letter-rule);
-  }
   .actions { display: flex; flex-wrap: wrap; }
   .actions button { padding-inline: .8rem; }
 }

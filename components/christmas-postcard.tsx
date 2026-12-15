@@ -1,32 +1,29 @@
-import type { ReactNode } from "react";
 import { Waves } from "lucide-react";
 import { ChristmasSnow, ChristmasTree } from "@/components/christmas-landing-decoration";
 import { ChristmasTreeMark } from "@/components/christmas-logo-decoration";
-import { cn } from "@/lib/utils";
 import styles from "./christmas-gift-exchange.module.css";
 
-export function ChristmasPostcardFront({ year, description, titleAs: Title = "h1", illustration, className }: {
+export const christmasRecommendationPrompt = "한 해를 돌아보며 함께 듣고 싶은 곡을 추천해주세요.";
+
+export function ChristmasPostcardFront({ year, titleAs: Title = "h1" }: {
   year: number;
-  description?: string;
   titleAs?: "h1" | "p";
-  illustration?: ReactNode;
-  className?: string;
 }) {
   return (
-    <header className={cn(styles.postcardFront, className)}>
+    <header className={styles.postcardFront}>
       <ChristmasSnow />
       <div className={styles.postcardIntro}>
         <Title className={styles.postcardTitle}>Goodbye {year}</Title>
-        {description && <p className={styles.postcardDescription}>{description}</p>}
+        <p className={styles.postcardDescription}>{christmasRecommendationPrompt}</p>
       </div>
-      <div className={styles.postcardTree}>{illustration ?? <ChristmasTree />}</div>
+      <div className={styles.postcardTree}><ChristmasTree /></div>
     </header>
   );
 }
 
-export function ChristmasPostage({ className = styles.postage }: { className?: string }) {
+export function ChristmasPostage() {
   return (
-    <span className={className} aria-hidden="true">
+    <span className={styles.postage} aria-hidden="true">
       <span className={styles.postageStamp}><ChristmasTreeMark className={styles.postageTree} /></span>
       <span className={styles.postmark}><Waves size={19} strokeWidth={1.5} /></span>
     </span>

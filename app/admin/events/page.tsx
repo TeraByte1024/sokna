@@ -7,9 +7,9 @@ import { isChristmasYear } from "@/lib/christmas-gifts";
 import { ADMIN_CHRISTMAS_PATH } from "@/lib/holiday-preview";
 
 export default async function AdminEventsPage() {
-  const access = await getChristmasAdminAccess();
-  if (!access) notFound();
-  const { data, error } = await access.client.rpc("get_christmas_active_year");
+  const client = await getChristmasAdminAccess();
+  if (!client) notFound();
+  const { data, error } = await client.rpc("get_christmas_active_year");
   const visible = !error && isChristmasYear(data);
 
   return (

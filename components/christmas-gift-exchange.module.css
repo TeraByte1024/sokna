@@ -146,24 +146,6 @@
 .drawSchedule { color: var(--stage-detail); }
 .drawError { color: var(--stage-error); }
 
-.bagScene {
-  position: relative;
-  isolation: isolate;
-  width: min(100%, 17rem);
-  margin-inline: auto;
-  padding-block: 1.65rem .8rem;
-}
-
-.bagScene::before {
-  position: absolute;
-  z-index: -1;
-  inset: auto 5% 3%;
-  height: 57%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, #fffaf0a8 20%, #f8be954a 52%, transparent 72%);
-  content: "";
-}
-
 .goldButton {
   border: 1px solid #ffe0a8;
   background: linear-gradient(175deg, #ffedb8, #f4c878);
@@ -548,156 +530,6 @@
   background: linear-gradient(135deg, #483a2fa1, #472c4170);
 }
 
-.bag {
-  position: relative;
-  isolation: isolate;
-  display: block;
-  width: 7.5rem;
-  aspect-ratio: 1.18;
-  margin: 1.35rem auto .5rem;
-  border: 1px solid #a1323891;
-  border-radius: 46% 45% 29% 33% / 70% 69% 29% 29%;
-  background:
-    radial-gradient(ellipse 23% 50% at 27% 30%, #ff937660, transparent 80%),
-    radial-gradient(ellipse 80% 85% at 42% 26%, #f57261 10%, #d94740 55%, #a72934 100%);
-  box-shadow: inset 0 .2rem .3rem #fff3, inset 0 -.25rem .45rem #8a1d2b69, 0 .58rem .85rem -.38rem #7f2d3980;
-  transform-origin: 50% 85%;
-}
-
-.bag::after {
-  position: absolute;
-  inset: auto 13% 9%;
-  height: 24%;
-  border-bottom: 1px dashed #ffdfd38c;
-  border-radius: 50%;
-  content: "";
-}
-
-.bagNeck {
-  position: absolute;
-  inset: -24% 27% auto;
-  height: 37%;
-  background:
-    linear-gradient(76deg, transparent 24%, #79223666 32%, transparent 43%),
-    linear-gradient(103deg, transparent 51%, #79223666 63%, transparent 76%),
-    linear-gradient(155deg, #fa8a70, #dc4d42 67%, #a73034);
-  clip-path: polygon(1% 9%, 15% 1%, 31% 9%, 46% 1%, 59% 10%, 73% 0%, 85% 7%, 99% 3%, 91% 35%, 76% 69%, 91% 100%, 9% 100%, 24% 69%, 8% 36%);
-  transform: rotate(-5deg);
-}
-
-.bagCord {
-  position: absolute;
-  z-index: 1;
-  inset: 2% 27% auto;
-  height: 8%;
-  border-radius: 999px;
-  background: repeating-linear-gradient(66deg, #ffeac4 0 18%, #efd39c 18% 32%);
-  box-shadow: 0 .09rem .12rem #8b39566b;
-  transform: rotate(2deg);
-}
-
-.bagKnot {
-  position: absolute;
-  z-index: 1;
-  top: 1%;
-  left: 45%;
-  width: 10%;
-  height: 11%;
-  border-radius: 45%;
-  background: #ffeac2;
-  box-shadow: 0 .09rem .12rem #8b39566b;
-}
-
-.bagKnot::before,
-.bagKnot::after {
-  position: absolute;
-  top: 62%;
-  width: 53%;
-  height: 176%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #fff0ce, #dfb97c);
-  transform-origin: top;
-  content: "";
-}
-
-.bagKnot::before { left: 20%; transform: rotate(31deg); }
-.bagKnot::after { right: 16%; transform: rotate(-27deg); }
-
-.bagHat {
-  position: absolute;
-  z-index: 2;
-  inset: -14% 3% auto 66%;
-  height: 32%;
-  transform: rotate(24deg);
-}
-
-.bagHat::before {
-  position: absolute;
-  inset: 0 9% 14% 8%;
-  border: 1px solid #ba4157;
-  border-radius: 65% 53% 23% 19% / 87% 72% 19% 18%;
-  background: linear-gradient(145deg, #f67562 8%, #d63936 57%, #a8222e);
-  content: "";
-}
-
-.bagHat::after,
-.bagHatTrim {
-  position: absolute;
-  border: 1px solid #ead4d1;
-  background: linear-gradient(155deg, #fffdf5 30%, #f4e1e0);
-  box-shadow: 0 .12rem .28rem #7f4c5e3b;
-}
-
-.bagHat::after {
-  top: 20%;
-  right: -3%;
-  width: 24%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  content: "";
-}
-
-.bagHatTrim {
-  bottom: 7%;
-  left: 2%;
-  width: 81%;
-  height: 28%;
-  border-radius: 1rem;
-}
-
-.bagEyes,
-.bagCheeks,
-.bagSmile {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.bagEyes {
-  top: 50%;
-  width: 32%;
-  height: 7%;
-  background: radial-gradient(ellipse, #51282b 64%, transparent 72%) left / 17% 100% no-repeat,
-    radial-gradient(ellipse, #51282b 64%, transparent 72%) right / 17% 100% no-repeat;
-}
-
-.bagCheeks {
-  top: 59%;
-  width: 48%;
-  height: 9%;
-  background: radial-gradient(ellipse, #ffdfb9 40%, #f4956b 65%, transparent 74%) left / 25% 100% no-repeat,
-    radial-gradient(ellipse, #ffdfb9 40%, #f4956b 65%, transparent 74%) right / 25% 100% no-repeat;
-}
-
-.bagSmile {
-  top: 57%;
-  width: 11%;
-  height: 9%;
-  border: .11rem solid #51282b;
-  border-top: 0;
-  border-radius: 0 0 65% 65%;
-}
-
 @media (max-width: 639px) {
   .postcardIntro {
     align-self: start;
@@ -712,15 +544,5 @@
   .stage::before {
     inset: .3rem;
     border-radius: .85rem;
-  }
-
-  .bagScene {
-    padding-block: .35rem .1rem;
-  }
-
-  .bag {
-    width: 4.5rem;
-    aspect-ratio: 1.28;
-    margin-block: .8rem .25rem;
   }
 }

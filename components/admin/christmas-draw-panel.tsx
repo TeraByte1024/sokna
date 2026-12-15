@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
-import { Gift, RefreshCw, Settings, X } from "lucide-react";
+import { Gift, Settings, X } from "lucide-react";
 import { pickChristmasGift, resetChristmasDraw } from "@/app/admin/events/christmas/actions";
 import { ChristmasDrawResult } from "@/components/admin/christmas-draw-result";
 import { ChristmasEventForm } from "@/components/admin/christmas-event-form";
@@ -15,11 +15,10 @@ import styles from "./christmas-draw-panel.module.css";
 
 const inlineSettingsQuery = "(min-width: 1024px)";
 
-export function ChristmasDrawPanel({ year, initialStatus, initialSettings, readOnly }: {
+export function ChristmasDrawPanel({ year, initialStatus, initialSettings }: {
   year: number;
   initialStatus: ChristmasDrawStatus | null;
   initialSettings: ChristmasEventSettings | null;
-  readOnly: boolean;
 }) {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
@@ -60,7 +59,7 @@ export function ChristmasDrawPanel({ year, initialStatus, initialSettings, readO
   }
 
   function run(nextOperation: "pick" | "reset") {
-    if (readOnly || pending || !status) return;
+    if (pending || !status) return;
     const resetting = nextOperation === "reset";
     drawReset.current?.close();
     setOperation(nextOperation);
@@ -84,29 +83,11 @@ export function ChristmasDrawPanel({ year, initialStatus, initialSettings, readO
   return (
     <div className={`${paper.postcardPalette} ${styles.workspace}`}>
       <div className="min-w-0 space-y-5">
-        <section aria-labelledby={drawTitle} className={`${paper.postcardPaper} ${styles.postcard}`}>
-          <ChristmasPostcardFront
-            year={year}
-            titleAs="p"
-            className={styles.illustration}
-            illustration={
-              <motion.span
-                aria-hidden="true"
-                className={`${paper.bag} ${styles.sack}`}
-                animate={picking && !reduceMotion ? { rotate: [0, -9, 9, 0] } : { rotate: 0 }}
-                transition={{ duration: .5, repeat: picking && !reduceMotion ? Infinity : 0 }}
-              >
-                <span className={paper.bagNeck} />
-                <span className={paper.bagCord} />
-                <span className={paper.bagKnot} />
-                <span className={`${paper.bagHat} ${styles.sackHat}`}><span className={paper.bagHatTrim} /></span>
-                <Gift className={styles.sackGift} />
-              </motion.span>
-            }
-          />
-          <div className={styles.letter}>
+        <section aria-labelledby={drawTitle} className={`${paper.postcardPaper} ${paper.postcard}`}>
+          <ChristmasPostcardFront year={year} titleAs="p" />
+          <div className={`${paper.postcardBack} ${styles.letter}`}>
+            <ChristmasPostage />
             <div className={styles.letterHead}>
-              <ChristmasPostage className={styles.postage} />
               <Button
                 ref={settingsButton}
                 type="button"
@@ -125,13 +106,12 @@ export function ChristmasDrawPanel({ year, initialStatus, initialSettings, readO
               {status?.remaining === 0 && <p>뽑을 수 있는 추천곡이 없어요.</p>}
             </div>
             <div className={styles.actions}>
-              <Button type="button" className={`${paper.berryButton} ${styles.drawButton}`} onClick={() => run("pick")} aria-busy={picking} disabled={readOnly || pending || !status?.remaining}>
+              <Button type="button" className={`${paper.berryButton} ${styles.drawButton}`} onClick={() => run("pick")} pending={picking} disabled={pending || !status?.remaining}>
                 <Gift aria-hidden="true" />뽑기
               </Button>
-              <Button type="button" variant="outline" aria-haspopup="dialog" aria-busy={pending && operation === "reset"} disabled={readOnly || pending || !status?.drawn} onClick={() => drawReset.current?.showModal()}>
+              <Button type="button" variant="outline" aria-haspopup="dialog" aria-busy={pending && operation === "reset"} disabled={pending || !status?.drawn} onClick={() => drawReset.current?.showModal()}>
                 초기화
               </Button>
-              <Button type="button" variant="outline" disabled={pending} onClick={() => router.refresh()}><RefreshCw aria-hidden="true" />새로고침</Button>
             </div>
             {feedback && <p role={feedback.error ? "alert" : "status"} className={feedback.error ? styles.error : styles.feedback}>{feedback.message}</p>}
           </div>
@@ -171,7 +151,6 @@ export function ChristmasDrawPanel({ year, initialStatus, initialSettings, readO
         {settingsOpen && (initialSettings ? <ChristmasEventForm
           year={year}
           initialSettings={initialSettings}
-          readOnly={readOnly}
           onSaved={() => { settings.current?.close(); router.refresh(); }}
         /> : <p role="alert" className="p-5 text-sm text-destructive">이벤트 설정을 불러오지 못했어요.</p>)}
       </dialog>
@@ -181,7 +160,7 @@ export function ChristmasDrawPanel({ year, initialStatus, initialSettings, readO
         <p className="mt-2 break-keep text-sm text-muted-foreground">{year}년 뽑기 기록을 지우고 해당 연도의 응모곡을 다시 뽑을 수 있게 합니다.</p>
         <div className="mt-4 flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => drawReset.current?.close()}>취소</Button>
-          <Button type="button" variant="destructive" disabled={readOnly} onClick={() => run("reset")}>초기화</Button>
+          <Button type="button" variant="destructive" disabled={pending} onClick={() => run("reset")}>초기화</Button>
         </div>
       </dialog>
     </div>

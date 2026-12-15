@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChristmasGiftExchange } from "@/components/christmas-gift-exchange";
-import { ChristmasPostage, ChristmasPostcardFront } from "@/components/christmas-postcard";
+import { ChristmasPostage, ChristmasPostcardFront, christmasRecommendationPrompt } from "@/components/christmas-postcard";
 import { SiteLayout } from "@/components/site-layout";
 import { Button } from "@/components/ui/button";
 import styles from "@/components/christmas-gift-exchange.module.css";
@@ -12,7 +12,6 @@ import { CHRISTMAS_EVENT_PATH } from "@/lib/holiday-preview";
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false } };
 
-const recommendationPrompt = "한 해를 돌아보며 함께 듣고 싶은 곡을 추천해주세요.";
 const emptyDraft: ChristmasGiftState = { entry: null, eventEndsAt: null, submissionsOpen: false };
 
 function giftDraft(year: number, themed: boolean, draftNotice: string, initialState = emptyDraft) {
@@ -71,7 +70,7 @@ export default async function ChristmasGiftsPage() {
       {themed ? <div className={styles.page}>
         <div className="mx-auto w-full max-w-6xl px-4 pb-9 pt-4 sm:px-8 sm:pb-16 sm:pt-10">
           <div className={`${styles.postcardPalette} ${styles.postcardPaper} ${styles.postcard}`}>
-            <ChristmasPostcardFront year={year} description={recommendationPrompt} />
+            <ChristmasPostcardFront year={year} />
             <div className={styles.postcardBack}>
               <ChristmasPostage />
               {exchange}
@@ -82,7 +81,7 @@ export default async function ChristmasGiftsPage() {
         <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-8 sm:px-8 sm:py-12">
           <header className="space-y-2 [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:tracking-tight [&_p]:text-sm [&_p]:text-muted-foreground">
             <h1>Goodbye {year}</h1>
-            <p>{recommendationPrompt}</p>
+            <p>{christmasRecommendationPrompt}</p>
           </header>
           <section className="rounded-xl border bg-card p-4 sm:p-6" aria-label="추천곡">
             {exchange}

@@ -12,10 +12,9 @@ import { bookingDeadlineInput } from "@/lib/ticket-reservations";
 import paper from "@/components/christmas-gift-exchange.module.css";
 import styles from "./christmas-draw-panel.module.css";
 
-export function ChristmasEventForm({ year, initialSettings, readOnly, onSaved }: {
+export function ChristmasEventForm({ year, initialSettings, onSaved }: {
   year: number;
   initialSettings: ChristmasEventSettings;
-  readOnly: boolean;
   onSaved: () => void;
 }) {
   const [error, setError] = useState<string>();
@@ -23,7 +22,7 @@ export function ChristmasEventForm({ year, initialSettings, readOnly, onSaved }:
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (readOnly || pending) return;
+    if (pending) return;
     const form = new FormData(event.currentTarget);
     setError(undefined);
 
@@ -44,7 +43,7 @@ export function ChristmasEventForm({ year, initialSettings, readOnly, onSaved }:
 
   return (
     <form onSubmit={submit} className={styles.settingsForm}>
-      <fieldset disabled={readOnly || pending} className={styles.settingsFields}>
+      <fieldset disabled={pending} className={styles.settingsFields}>
         <div className={styles.yearField}>
           <Label htmlFor="christmas-event-year">이벤트 연도</Label>
           <div className={styles.yearInput}>
@@ -74,7 +73,7 @@ export function ChristmasEventForm({ year, initialSettings, readOnly, onSaved }:
       </fieldset>
       <div className={styles.settingsFooter}>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <Button type="submit" disabled={readOnly || pending} aria-busy={pending} className={`${paper.berryButton} ${styles.saveButton}`}>
+        <Button type="submit" disabled={pending} aria-busy={pending} className={`${paper.berryButton} ${styles.saveButton}`}>
           {pending ? "저장 중" : "설정 저장"}
         </Button>
       </div>

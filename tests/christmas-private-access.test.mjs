@@ -9,6 +9,8 @@ function fixture({
   managementYear = 2026, visibleYear = null, visibilityError = null, giftState = null, giftError = null,
 } = {}) {
   const checks = [];
+  const eventSettings = { visibleNow: false, enabled: true, submissionsOpen: true, eventStartsAt: null, eventEndsAt: null };
+  const drawStatus = { remaining: 2, drawn: 1, latestPick: null };
   const client = {
     auth: { getUser: async () => ({ data: { user: { id: "member" } } }) },
     rpc: async (name) => {
@@ -16,12 +18,12 @@ function fixture({
       if (name === "get_christmas_event_years") return { data: { activeYear: managementYear, years: [managementYear] }, error: null };
       if (name === "get_christmas_active_year") return { data: visibleYear, error: visibilityError };
       if (name === "get_christmas_gift_state" || name === "get_christmas_admin_gift_state") return { data: giftState, error: giftError };
-      if (name === "get_christmas_event_settings") return { data: { visibleNow: false, enabled: true, submissionsOpen: true, eventStartsAt: null, eventEndsAt: null }, error: null };
-      if (name === "get_christmas_draw_status") return { data: { remaining: 2, drawn: 1, latestPick: null }, error: null };
+      if (name === "get_christmas_event_settings" || name === "save_christmas_management_settings") return { data: eventSettings, error: null };
+      if (name === "get_christmas_draw_status" || name === "pick_christmas_gift" || name === "reset_christmas_draw") return { data: drawStatus, error: null };
       return { data: allowed, error: rpcError };
     },
   };
-  const { getChristmasAdminAccess, getChristmasGiftClient, getChristmasActiveYear, getChristmasManagementYear, getChristmasSubmissionClient } = loadTs("lib/christmas-gift-server.ts", {
+  const { getChristmasAdminAccess, getChristmasActiveYear, getChristmasManagementYear, getChristmasSubmissionClient } = loadTs("lib/christmas-gift-server.ts", {
     react: { cache: (fn) => fn },
     "next/headers": { cookies: async () => ({ get: () => undefined }), headers: async () => new Headers({ host }) },
     "@/lib/holiday-preview-request": { canViewHolidayPreviewRequest: async () => local },
@@ -40,21 +42,31 @@ function fixture({
   }, {
     process: { env: { NODE_ENV: nodeEnv, NEXT_PUBLIC_SUPABASE_URL: local ? "http://127.0.0.1:55493" : "https://project.supabase.co" } },
   });
-  return { getChristmasAdminAccess, getChristmasGiftClient, getChristmasActiveYear, getChristmasManagementYear, getChristmasSubmissionClient, client, checks };
+  return { getChristmasAdminAccess, getChristmasActiveYear, getChristmasManagementYear, getChristmasSubmissionClient, client, checks };
 }
 
-test("production management still requires both an admin session and an exact database allowlist match", async () => {
-  const nonadmin = fixture({ allowed: true });
-  assert.equal(await nonadmin.getChristmasGiftClient(), null);
-  assert.deepEqual(nonadmin.checks, ["admin"]);
-  for (const options of [{ allowed: false }, { allowed: true, rpcError: { code: "PGRST202" } }]) {
-    const state = fixture({ admin: true, ...options });
-    assert.equal(await state.getChristmasGiftClient(), null);
+test("production and localhost management require both an admin session and an exact database allowlist match", async () => {
+  for (const nodeEnv of ["production", "development"]) {
+    const nonadmin = fixture({ nodeEnv, allowed: true });
+    assert.equal(await nonadmin.getChristmasAdminAccess(), null);
+    assert.deepEqual(nonadmin.checks, ["admin"]);
+    for (const options of [{ allowed: false }, { allowed: true, rpcError: { code: "PGRST202" } }]) {
+      const state = fixture({ nodeEnv, admin: true, ...options });
+      assert.equal(await state.getChristmasAdminAccess(), null);
+      assert.deepEqual(state.checks, ["admin", "client", "can_access_christmas_private_test"]);
+      const { saveChristmasEventSettings, pickChristmasGift, resetChristmasDraw } = loadTs("app/admin/events/christmas/actions.ts", {
+        "next/cache": { revalidatePath: () => {} },
+        "@/lib/christmas-gift-server": state,
+      });
+      assert.equal((await saveChristmasEventSettings(2026, new FormData())).ok, false);
+      assert.equal((await pickChristmasGift(2026)).ok, false);
+      assert.equal((await resetChristmasDraw(2026)).ok, false);
+      assert.ok(state.checks.every((name) => !/^(save|pick|reset)_/.test(name)));
+    }
+    const state = fixture({ nodeEnv, admin: true, allowed: true });
+    assert.equal(await state.getChristmasAdminAccess(), state.client);
     assert.deepEqual(state.checks, ["admin", "client", "can_access_christmas_private_test"]);
   }
-  const state = fixture({ admin: true, allowed: true });
-  assert.equal(await state.getChristmasGiftClient(), state.client);
-  assert.deepEqual(state.checks, ["admin", "client", "can_access_christmas_private_test"]);
 });
 
 test("production submissions use the signed-in member's RPC access without checking the administrator allowlist", async () => {
@@ -68,11 +80,12 @@ test("production submissions use the signed-in member's RPC access without check
 });
 
 test("the existing loopback fixture remains available separately from production access", async () => {
-  const local = fixture({ nodeEnv: "development", local: true });
-  assert.equal(await local.getChristmasGiftClient(), local.client);
-  const external = fixture({ nodeEnv: "development", admin: true, allowed: true });
-  assert.equal(await external.getChristmasGiftClient(), null);
-  assert.deepEqual(external.checks, []);
+  const local = fixture({ nodeEnv: "development", local: true, admin: true });
+  assert.equal(await local.getChristmasAdminAccess(), local.client);
+  assert.deepEqual(local.checks, ["admin", "client"]);
+  const external = fixture({ nodeEnv: "development", admin: true, allowed: true, host: "sokna.example" });
+  assert.equal(await external.getChristmasAdminAccess(), null);
+  assert.deepEqual(external.checks, ["admin"]);
 });
 
 test("an authorized administrator can resolve the management year outside the visible event window", async () => {
@@ -86,7 +99,6 @@ test("an authorized administrator can resolve the management year outside the vi
 test("localhost can use the hosted submission client only for allowlisted administrators", async () => {
   const options = { nodeEnv: "development", admin: true, allowed: true, visibleYear: 2026 };
   const localhost = fixture(options);
-  assert.equal(await localhost.getChristmasGiftClient(), null);
   assert.equal(await localhost.getChristmasActiveYear(), 2026);
   localhost.checks.length = 0;
   assert.equal(await localhost.getChristmasManagementYear(), 2026);
@@ -98,7 +110,7 @@ test("localhost can use the hosted submission client only for allowlisted admini
   assert.equal(await fixture({ ...options, admin: false }).getChristmasManagementYear(), null);
   assert.equal(await fixture({ ...options, allowed: false }).getChristmasManagementYear(), null);
 
-  assert.equal((await localhost.getChristmasAdminAccess()).readOnly, true);
+  assert.equal(await localhost.getChristmasSubmissionClient(), localhost.client);
   assert.equal(await external.getChristmasSubmissionClient(), null);
   assert.equal(await fixture({ ...options, admin: false }).getChristmasSubmissionClient(), null);
   assert.equal(await fixture({ ...options, allowed: false }).getChristmasSubmissionClient(), null);
@@ -336,50 +348,60 @@ test("draw history uses ascending numbers, selects the latest pick, and switches
   assert.deepEqual(picks, [newest, earlier]);
 });
 
-test("localhost administrators can browse live event settings while mutation controls and actions are blocked", async () => {
-  for (const [options, readOnly] of [
-    [{ nodeEnv: "development", admin: true, allowed: true }, true],
-    [{ nodeEnv: "development", admin: true, local: true }, false],
-    [{ admin: true, allowed: true }, false],
+test("authorized administrators can save settings, draw and reset on localhost, the fixture, and production", async () => {
+  for (const options of [
+    { nodeEnv: "development", admin: true, allowed: true },
+    { nodeEnv: "development", admin: true, local: true },
+    { admin: true, allowed: true },
   ]) {
     const server = fixture(options);
     const dependencies = {
       "next/navigation": { useRouter: () => ({ refresh() {}, push() {} }) },
-      "@/lib/auth-admin": { getIsAdmin: async () => true },
+      "next/cache": { revalidatePath: () => {} },
       "@/lib/christmas-gift-server": server,
-      "@/components/christmas-gift-exchange.module.css": { postcardPaper: "shared-paper", postcardPalette: "shared-palette" },
-      "./christmas-gift-exchange.module.css": {},
-      "@/components/christmas-landing-decoration": { ChristmasSnow: () => null, ChristmasTree: () => null },
-      "./christmas-draw-panel.module.css": { postcard: "postcard", settingsPanel: "settings-panel" },
+      "@/components/christmas-gift-exchange.module.css": { postcardPaper: "shared-paper", postcardPalette: "shared-palette", postcard: "postcard", postcardBack: "postcard-back" },
+      "./christmas-gift-exchange.module.css": { postcardFront: "postcard-front" },
+      "@/components/christmas-landing-decoration": {
+        ChristmasSnow: () => createElement("div", { "data-snow": "" }),
+        ChristmasTree: () => createElement("div", { "data-tree": "" }),
+      },
+      "./christmas-draw-panel.module.css": { settingsPanel: "settings-panel", letter: "letter" },
       "@/components/admin/christmas-draw-result": { ChristmasDrawResult: () => null },
     };
-    assert.equal((await server.getChristmasAdminAccess()).readOnly, readOnly);
     const { default: Page } = loadTs("app/admin/events/christmas/page.tsx", dependencies);
+    const { default: EventsPage } = loadTs("app/admin/events/page.tsx", dependencies);
+    assert.match(renderToStaticMarkup(await EventsPage()), /href="\/admin\/events\/christmas"/);
     const html = renderToStaticMarkup(await Page());
-    assert.equal(html.includes("뽑기 현황을 읽기 전용으로 표시합니다"), readOnly);
+    assert.doesNotMatch(html, /운영 설정과 뽑기 현황을 읽기 전용으로 표시합니다/);
     assert.match(html, /class="shared-paper postcard"/);
+    assert.match(html, /<header class="postcard-front">.*data-snow.*Goodbye 2026.*한 해를 돌아보며 함께 듣고 싶은 곡을 추천해주세요\..*data-tree.*<\/header>/s);
+    assert.match(html, /class="postcard-back letter"/);
     assert.match(html, /<dialog[^>]+class="settings-panel"/);
-    assert.match(html, /Goodbye/);
-    assert.doesNotMatch(html, /뽑은 곡|남은 곡|연도 추가/);
-    for (const label of ["설정", "뽑기", "초기화", "새로고침"]) {
+    assert.doesNotMatch(html, /뽑은 곡|남은 곡|연도 추가|새로고침<\/button>/);
+    for (const label of ["설정", "뽑기", "초기화"]) {
       const control = [...html.matchAll(/<button\b([^>]*)>(.*?)<\/button>/gs)].find(([, , content]) => content.replace(/<[^>]*>/g, "") === label);
       assert.ok(control, label);
-      assert.equal(control[1].includes('disabled=""'), readOnly && ["뽑기", "초기화"].includes(label), label);
+      assert.doesNotMatch(control[1], /\sdisabled=""/, label);
     }
     const { ChristmasEventForm } = loadTs("components/admin/christmas-event-form.tsx", dependencies);
-    const { client } = await server.getChristmasAdminAccess();
+    const client = await server.getChristmasAdminAccess();
     const { data: initialSettings } = await client.rpc("get_christmas_event_settings");
-    const settingsHtml = renderToStaticMarkup(createElement(ChristmasEventForm, { year: 2026, initialSettings, readOnly, onSaved() {} }));
-    assert.equal(/<fieldset[^>]*disabled/.test(settingsHtml), readOnly);
+    const settingsHtml = renderToStaticMarkup(createElement(ChristmasEventForm, { year: 2026, initialSettings, onSaved() {} }));
+    assert.doesNotMatch(settingsHtml, /<(?:fieldset|button)\b[^>]*\sdisabled=""/);
     assert.match(settingsHtml, /name="year"/);
     assert.equal(settingsHtml.match(/role="switch"/g)?.length, 2);
-    if (!readOnly) continue;
     const { saveChristmasEventSettings, pickChristmasGift, resetChristmasDraw } = loadTs("app/admin/events/christmas/actions.ts", dependencies);
-    assert.equal((await saveChristmasEventSettings(2026, new FormData())).ok, false);
-    assert.equal((await pickChristmasGift(2026)).ok, false);
-    assert.equal((await resetChristmasDraw(2026)).ok, false);
+    const form = new FormData();
+    form.set("year", "2026");
+    form.set("eventStartsAt", "");
+    form.set("eventEndsAt", "");
+    assert.equal((await saveChristmasEventSettings(2026, form)).ok, true);
+    assert.equal((await pickChristmasGift(2026)).ok, true);
+    assert.equal((await resetChristmasDraw(2026)).ok, true);
     assert.ok(server.checks.includes("get_christmas_event_settings"));
     assert.ok(server.checks.includes("get_christmas_draw_status"));
-    assert.ok(server.checks.every(name => !/^(save|update|pick|reset)_/.test(name)));
+    assert.deepEqual(server.checks.filter((name) => /^(save|pick|reset)_/.test(name)), [
+      "save_christmas_management_settings", "pick_christmas_gift", "reset_christmas_draw",
+    ]);
   }
 });
