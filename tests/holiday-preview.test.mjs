@@ -89,12 +89,13 @@ test("the production Christmas icon can be fetched without a theme cookie or Sup
   assert.equal((await dev.GET(new Request("http://localhost/event/christmas/app-icon"))).status, 404);
 });
 
-test("the manifest keeps the splash background green and lists snowy icons only for the Christmas theme", async () => {
-  for (const christmas of [true, false]) {
-    const { GET } = loadTs("app/manifest.webmanifest/route.ts", {
-      "@/lib/christmas-gift-server": { getChristmasThemeEnabled: async () => christmas },
+test("the manifest keeps the splash background green and uses the default icon for every theme", async () => {
+  const { GET } = loadTs("app/manifest.webmanifest/route.ts");
+  for (const preference of ["on", "off"]) {
+    const request = new Request("https://sokna.example.test/manifest.webmanifest", {
+      headers: { Cookie: `sokna_christmas_theme=${preference}` },
     });
-    const response = await GET();
+    const response = GET(request);
     assert.equal(response.headers.get("Content-Type"), "application/manifest+json");
     assert.equal(response.headers.get("Cache-Control"), "private, no-store");
     const result = await response.json();
@@ -102,10 +103,7 @@ test("the manifest keeps the splash background green and lists snowy icons only 
     assert.equal(result.start_url, "/");
     assert.equal(result.background_color, "#344B39");
     assert.equal(result.theme_color, "#344B39");
-    assert.deepEqual(result.icons, christmas ? [
-      { src: "/event/christmas/app-icon?size=192&v=2", sizes: "192x192", type: "image/png" },
-      { src: "/event/christmas/app-icon?size=512&v=2", sizes: "512x512", type: "image/png" },
-    ] : [{ src: "/logos/logo_app_icon.png", sizes: "684x684", type: "image/png" }]);
+    assert.deepEqual(result.icons, [{ src: "/logos/logo_app_icon.png", sizes: "684x684", type: "image/png" }]);
   }
 });
 
@@ -125,7 +123,7 @@ test("the Apple icon follows the Christmas theme and the startup images stay in 
     const head = html.match(/<head>(.*?)<\/head>/s)?.[1];
     assert.ok(head);
     assert.equal((head.match(/rel="manifest"/g) ?? []).length, 1);
-    assert.match(head, /rel="manifest" href="\/manifest.webmanifest" (?:crossorigin|crossOrigin)="use-credentials"/);
+    assert.match(head, /rel="manifest" href="\/manifest.webmanifest"\s*\/>/);
     assert.match(head, /rel="apple-touch-startup-image" href="\/app-startup\/1170x2532\.png" media="screen and \(device-width: 390px\) and \(device-height: 844px\) and \(-webkit-device-pixel-ratio: 3\) and \(orientation: portrait\)"/);
     assert.match(head, /rel="apple-touch-startup-image" href="\/app-startup\/1334x750\.png" media="screen and \(device-width: 375px\) and \(device-height: 667px\) and \(-webkit-device-pixel-ratio: 2\) and \(orientation: landscape\)"/);
   }
