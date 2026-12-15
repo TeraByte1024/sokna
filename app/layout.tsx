@@ -51,6 +51,7 @@ export default function RootLayout({
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
+        <link rel="manifest" href="/manifest.webmanifest" crossOrigin="use-credentials" />
         {/* Safari needs these links in the initial head, independent of streamed metadata. */}
         {iphoneStartupImages.map(({ filename, media }) => (
           <link key={filename} rel="apple-touch-startup-image" href={`/app-startup/${filename}`} media={media} />

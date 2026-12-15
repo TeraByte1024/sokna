@@ -3,7 +3,7 @@ import { SiteLayout } from "@/components/site-layout";
 import { PageContainer } from "@/components/page-container";
 import { createClient } from "@/lib/supabase/server";
 import { getIsAdmin } from "@/lib/auth-admin";
-import { getChristmasLandingTheme } from "@/lib/christmas-gift-server";
+import { getChristmasSiteTheme } from "@/lib/christmas-gift-server";
 import { getLoginIdentities } from "@/lib/auth/login-methods";
 import { hasCompletedMemberProfile } from "@/lib/member-application";
 import { ProfileForm, ProfileUser } from "./profile-form";
@@ -55,7 +55,7 @@ export default async function ProfilePage({
     .maybeSingle();
 
   // 2. 관리자 권한 확인
-  const [isAdmin, christmasTheme] = await Promise.all([getIsAdmin(), getChristmasLandingTheme()]);
+  const [isAdmin, christmasTheme] = await Promise.all([getIsAdmin(), getChristmasSiteTheme()]);
   const personalSettings = christmasTheme === null ? null : <ChristmasThemeSetting enabled={christmasTheme} />;
 
   if (

@@ -1,7 +1,7 @@
 import { Landing } from "@/components/landing";
 import { getGigViewer } from "@/lib/gig-viewer";
 import { canViewGig, getGigVisibility } from "@/lib/gig-visibility";
-import { getChristmasLandingTheme } from "@/lib/christmas-gift-server";
+import { getChristmasSiteTheme } from "@/lib/christmas-gift-server";
 import { isNominationClosed } from "@/lib/nomination-deadline";
 import { createClient } from "@/lib/supabase/server";
 import { getAdvanceBookingStatus } from "@/lib/ticket-reservations";
@@ -78,7 +78,7 @@ export default async function Home() {
     viewerPromise,
     viewerPromise.then(getActiveNominationGig),
     viewerPromise.then(getUpcomingBookingGig),
-    getChristmasLandingTheme(),
+    getChristmasSiteTheme(),
   ]);
 
   return (

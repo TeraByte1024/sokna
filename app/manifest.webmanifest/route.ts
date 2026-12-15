@@ -3,9 +3,9 @@ import { getChristmasThemeEnabled } from "@/lib/christmas-gift-server";
 import { christmasAppIconUrl } from "@/lib/holiday-preview";
 import { PWA_APP_ICON, PWA_BACKGROUND_COLOR } from "@/lib/pwa-appearance";
 
-export default async function manifest(): Promise<MetadataRoute.Manifest> {
+export async function GET() {
   const christmas = await getChristmasThemeEnabled();
-  return {
+  const manifest: MetadataRoute.Manifest = {
     id: "/",
     name: "소리로 크는 나무",
     short_name: "소크나",
@@ -28,4 +28,10 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
       },
     ],
   };
+  return Response.json(manifest, {
+    headers: {
+      "Cache-Control": "private, no-store",
+      "Content-Type": "application/manifest+json",
+    },
+  });
 }

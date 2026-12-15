@@ -105,7 +105,7 @@ function fixture(rows, { isAdmin = true, userId = "admin", queryError = null, sa
       getChristmasEventVisibility: async () => false,
       getChristmasGiftThemeEnabled: async () => true,
       getChristmasManagementYear: async () => christmasYear,
-      getChristmasLandingTheme: async () => null,
+      getChristmasSiteTheme: async () => null,
     },
     "@/lib/supabase/server": { createClient: async () => client },
     "@/lib/supabase/service": { createServiceClient: () => client },

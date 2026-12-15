@@ -31,9 +31,9 @@ export async function updateSession(request: NextRequest) {
     const host = request.headers.get("host");
     const localPreview = canViewHolidayPreview(host) && isLocalChristmasDatabase(process.env.NEXT_PUBLIC_SUPABASE_URL);
     let response: NextResponse;
-    const privateEventPage = (adminEventPath || eventPath === CHRISTMAS_EVENT_PATH) &&
+    const eventRouteAvailable = (adminEventPath || isChristmasEventPath(eventPath)) &&
       (process.env.NODE_ENV === "production" || (process.env.NODE_ENV === "development" && isLoopbackHost(host)));
-    if (!localPreview && !privateEventPage) {
+    if (!localPreview && !eventRouteAvailable) {
       response = new NextResponse(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
     } else if (destinationPath) {
       const url = request.nextUrl.clone();

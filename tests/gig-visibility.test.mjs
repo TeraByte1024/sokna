@@ -90,7 +90,7 @@ test("landing selects the nearest visible presale and changes the destination wh
     };
     const { default: Home } = loadTs("app/(tabs)/page.tsx", {
       "@/lib/gig-viewer": { getGigViewer: async () => ({ user: null, isLoggedIn: false }) },
-      "@/lib/christmas-gift-server": { getChristmasLandingTheme: async () => false },
+      "@/lib/christmas-gift-server": { getChristmasSiteTheme: async () => false },
       "@/lib/supabase/server": { createClient: async () => ({ from: () => query }) },
       "@/components/landing": { Landing: () => null },
     }, { Date: FixedDate });

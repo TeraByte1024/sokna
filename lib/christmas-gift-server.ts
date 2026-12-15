@@ -108,18 +108,16 @@ export const getChristmasManagementYear = cache(async () => {
 
 export const getChristmasEventVisibility = cache(async () => await getChristmasActiveYear() !== null);
 
-export const getChristmasLandingTheme = cache(async () => {
-  const localEvent = await canUseLocalChristmasEvent();
-  if (!localEvent && !(await getLocalhostChristmasClient())) return null;
+export const getChristmasSiteTheme = cache(async () => {
+  const production = process.env.NODE_ENV === "production";
+  const localEvent = !production && await canUseLocalChristmasEvent();
+  if (!production && !localEvent && !(await getLocalhostChristmasClient())) return null;
 
   const preference = (await cookies()).get(CHRISTMAS_THEME_COOKIE)?.value;
   return preference === "on" || (preference !== "off" && localEvent && await getChristmasEventVisibility());
 });
 
-export const getChristmasThemeEnabled = cache(async () =>
-  await canUseLocalChristmasEvent() && await getChristmasEventVisibility() &&
-  (await cookies()).get(CHRISTMAS_THEME_COOKIE)?.value !== "off"
-);
+export const getChristmasThemeEnabled = cache(async () => await getChristmasSiteTheme() === true);
 
 export const getChristmasGiftThemeEnabled = cache(async () =>
   (await getChristmasEventVisibility() || await getChristmasManagementYear() !== null) &&
