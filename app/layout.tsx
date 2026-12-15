@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { SiteSessionEffects } from "@/components/site-session-effects";
 import { getChristmasThemeEnabled } from "@/lib/christmas-gift-server";
 import { christmasAppIconUrl } from "@/lib/holiday-preview";
+import { iphoneStartupImages, PWA_APP_ICON } from "@/lib/pwa-appearance";
 import "./globals.css";
 
 const defaultUrl = process.env.VERCEL_URL
@@ -32,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const christmas = await getChristmasThemeEnabled();
   return {
     ...baseMetadata,
-    icons: { apple: christmas ? christmasAppIconUrl(192) : "/logos/logo_app_icon.png" },
+    icons: { apple: christmas ? christmasAppIconUrl(192) : PWA_APP_ICON },
   };
 }
 
@@ -49,6 +50,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" suppressHydrationWarning>
+      <head>
+        {/* Safari needs these links in the initial head, independent of streamed metadata. */}
+        {iphoneStartupImages.map(({ filename, media }) => (
+          <link key={filename} rel="apple-touch-startup-image" href={`/app-startup/${filename}`} media={media} />
+        ))}
+      </head>
       <body className={`${geistSans.className} antialiased`}>
         <ThemeProvider
           attribute="class"

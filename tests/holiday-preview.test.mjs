@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NextRequest } from "next/server.js";
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadTs } from "./helpers/load-ts.mjs";
 
@@ -77,9 +78,9 @@ test("the manifest keeps the splash background green and lists snowy icons only 
   }
 });
 
-test("the page metadata changes the Apple icon while leaving the original file-based tab icon in use", async () => {
+test("the Apple icon follows the Christmas theme and the startup images stay in the initial head", async () => {
   for (const christmas of [true, false]) {
-    const { generateMetadata } = loadTs("app/layout.tsx", {
+    const { default: RootLayout, generateMetadata } = loadTs("app/layout.tsx", {
       "next/font/google": { Geist: () => ({ className: "mock-font" }) },
       "next-themes": { ThemeProvider: () => null },
       "@/components/ui/sonner": { Toaster: () => null },
@@ -89,7 +90,33 @@ test("the page metadata changes the Apple icon while leaving the original file-b
     });
     const { icons } = await generateMetadata();
     assert.deepEqual(icons, { apple: christmas ? "/event/christmas/app-icon?size=192&v=2" : "/logos/logo_app_icon.png" });
+    const html = renderToStaticMarkup(createElement(RootLayout, null, "SOKNA"));
+    const head = html.match(/<head>(.*?)<\/head>/s)?.[1];
+    assert.ok(head);
+    assert.match(head, /rel="apple-touch-startup-image" href="\/app-startup\/1170x2532\.png" media="screen and \(device-width: 390px\) and \(device-height: 844px\) and \(-webkit-device-pixel-ratio: 3\) and \(orientation: portrait\)"/);
+    assert.match(head, /rel="apple-touch-startup-image" href="\/app-startup\/1334x750\.png" media="screen and \(device-width: 375px\) and \(device-height: 667px\) and \(-webkit-device-pixel-ratio: 2\) and \(orientation: landscape\)"/);
   }
+});
+
+test("the iPhone startup route renders the requested screen size and rejects unlisted images", async () => {
+  const { GET, generateStaticParams } = loadTs("app/app-startup/[filename]/route.tsx");
+  const images = generateStaticParams().map(({ filename }) => filename);
+  assert.equal(new Set(images).size, images.length);
+  const requestImage = (filename) => GET(new Request(`http://localhost/app-startup/${filename}`), {
+    params: Promise.resolve({ filename }),
+  });
+
+  for (const [width, height] of [[1170, 2532], [1334, 750]]) {
+    const filename = `${width}x${height}.png`;
+    assert.ok(images.includes(filename));
+    const response = await requestImage(filename);
+    assert.equal(response.headers.get("Content-Type"), "image/png");
+    const png = Buffer.from(await response.arrayBuffer());
+    assert.equal(png.toString("ascii", 1, 4), "PNG");
+    assert.equal(png.readUInt32BE(16), width);
+    assert.equal(png.readUInt32BE(20), height);
+  }
+  assert.equal((await requestImage("12000x12000.png")).status, 404);
 });
 
 test("local preview bypasses Supabase while an existing route still checks the session", async () => {
