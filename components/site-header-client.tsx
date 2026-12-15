@@ -39,10 +39,9 @@ interface SiteHeaderClientProps {
   leading?: React.ReactNode;
   adminPage?: boolean;
   homeHref?: string;
-  christmasLogo?: boolean;
 }
 
-export function SiteHeaderClient({ authButton, leading, adminPage, homeHref = "/", christmasLogo }: SiteHeaderClientProps) {
+export function SiteHeaderClient({ authButton, leading, adminPage, homeHref = "/" }: SiteHeaderClientProps) {
   const pathname = usePathname();
 
   return (
@@ -55,7 +54,7 @@ export function SiteHeaderClient({ authButton, leading, adminPage, homeHref = "/
           <div className="flex min-w-0 items-center gap-3 font-semibold sm:gap-5">
             {leading}
             <Link href={homeHref} className={cn("flex min-w-0 items-center transition-opacity hover:opacity-90", christmasGiftStyles.headerLogo)}>
-              <SoknaLogo christmasLogo={christmasLogo} className="max-w-full [&_img]:object-contain" />
+              <SoknaLogo className="max-w-full [&_img]:object-contain" />
             </Link>
 
             <nav className="hidden items-center md:flex" aria-label="주요 메뉴">

@@ -3,7 +3,7 @@ import { ThemeSwitcher } from "@/components/theme-switcher";
 import { SoknaLogo } from "@/components/sokna-logo";
 import { SiInstagram, SiYoutube } from '@icons-pack/react-simple-icons';
 
-export function SiteFooter({ christmasLogo }: { christmasLogo?: boolean } = {}) {
+export function SiteFooter() {
 	return (
 		<footer className="w-full border-t bg-background">
 			<div className="max-w-5xl mx-auto px-5 py-12 md:py-16">
@@ -14,7 +14,7 @@ export function SiteFooter({ christmasLogo }: { christmasLogo?: boolean } = {}) 
 							href="/"
 							className="flex items-center gap-2 opacity-80 hover:opacity-100 transition-opacity"
 						>
-							<SoknaLogo christmasLogo={christmasLogo} className="h-6" />
+							<SoknaLogo className="h-6" />
 						</Link>
 						<div className="text-center md:text-left">
 							<p className="text-xs text-muted-foreground leading-relaxed">

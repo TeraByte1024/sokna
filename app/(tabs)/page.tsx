@@ -1,7 +1,6 @@
 import { Landing } from "@/components/landing";
 import { getGigViewer } from "@/lib/gig-viewer";
 import { canViewGig, getGigVisibility } from "@/lib/gig-visibility";
-import { getChristmasSiteTheme } from "@/lib/christmas-gift-server";
 import { isNominationClosed } from "@/lib/nomination-deadline";
 import { createClient } from "@/lib/supabase/server";
 import { getAdvanceBookingStatus } from "@/lib/ticket-reservations";
@@ -74,16 +73,14 @@ async function getUpcomingBookingGig(viewer: GigViewer) {
 
 export default async function Home() {
   const viewerPromise = getGigViewer();
-  const [viewer, activeNominationGig, upcomingBookingGig, christmasTheme] = await Promise.all([
+  const [viewer, activeNominationGig, upcomingBookingGig] = await Promise.all([
     viewerPromise,
     viewerPromise.then(getActiveNominationGig),
     viewerPromise.then(getUpcomingBookingGig),
-    getChristmasSiteTheme(),
   ]);
 
   return (
     <Landing
-      christmasTheme={christmasTheme}
       isLoggedIn={viewer.isLoggedIn}
       activeNominationGig={activeNominationGig}
       upcomingBookingGig={upcomingBookingGig}

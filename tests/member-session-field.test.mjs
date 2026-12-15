@@ -83,6 +83,7 @@ function fixture(part = null, options = {}) {
     "@/components/ui/label": { Label: "label" },
     "@/components/ui/badge": { Badge: "span" },
     "@/components/ui/checkbox": { Checkbox: stub },
+    "@/components/christmas-theme-provider": { useChristmasTheme: () => ({ enabled: options.christmasTheme ?? null }) },
     "@/components/ui/card": { Card: "div", CardContent: "div", CardDescription: "p", CardHeader: "div", CardTitle: "h2" },
     "@/components/ui/sonner": { toast: { error: (message) => errors.push(message), success: noop } },
     "@/components/ui/leave-confirm-dialog": {
@@ -168,6 +169,7 @@ function fixture(part = null, options = {}) {
   const textContent = (node) => typeof node === "string" ? node
     : Array.isArray(node) ? node.map(textContent).join("") : node?.props ? textContent(node.props.children) : "";
   const logoutButton = () => elements(tree, (element) => element.type === "button" && textContent(element).includes("로그아웃"))[0];
+  const deviceToggle = () => elements(tree, (element) => element.props["aria-labelledby"] === "devicePushLabel")[0];
   const leaveDialog = () => elements(tree, (element) => element.type === LeaveConfirmDialog)[0];
   const deletion = () => elements(tree, (element) => element.type === DeleteAccountSection)[0];
   const loginSection = () => elements(tree, (element) => element.type === LoginMethodsSection)[0];
@@ -184,13 +186,36 @@ function fixture(part = null, options = {}) {
   const unlinkCancel = () => elements(unlinkDialog(), (element) => element.type === "button" && textContent(element) === "취소")[0];
   return {
     load, MemberSessionField, session, chips, click, customInput, render, save,
-    busy, guard, logout, logoutButton, leaveDialog, deletion, operations, errors, saves, linking, loginMethods, linkButton, textContent,
+    busy, guard, logout, logoutButton, deviceToggle, leaveDialog, deletion, operations, errors, saves, linking, loginMethods, linkButton, textContent,
     unlinking, loginSection, unlinkButton, unlinkDialog, unlinkConfirm, unlinkCancel,
     setIdentities: (next) => { identities = next; render(); },
     find: (predicate) => elements(tree, predicate),
     settle: async () => { await new Promise(setImmediate); render(); },
   };
 }
+
+test("personal settings keeps push consent and device controls together and saves consent through the profile form", async () => {
+  const f = fixture(null, { christmasTheme: false });
+  const { PersonalSettings } = f.load("app/profile/personal-settings.tsx");
+  const { ChristmasThemeToggle } = f.load("components/christmas-theme-toggle.tsx");
+  const { Switch } = f.load("components/ui/switch.tsx");
+  const [settings] = f.find((element) => element.type === PersonalSettings);
+  const content = PersonalSettings(settings.props);
+  const [consent] = elements(content, (element) => element.props.id === "marketingOptIn");
+  const [device] = elements(content, (element) => element.props["aria-labelledby"] === "devicePushLabel");
+  const [theme] = elements(content, (element) => element.type === ChristmasThemeToggle);
+  assert.equal(device.type, Switch);
+  assert.equal(elements(ChristmasThemeToggle(theme.props), (element) => element.type === Switch).length, 1);
+  assert.equal(consent.props.checked, false);
+
+  const [form] = f.find((element) => element.type === "form");
+  assert.equal(elements(form, (element) => element.props.id === "marketingOptIn" || element.type === Switch).length, 0);
+  consent.props.onCheckedChange(true);
+  f.render();
+  assert.equal(f.guard.dirty, true);
+  await f.save();
+  assert.equal(f.saves.at(-1)[3], true);
+});
 
 test("registration shares the vocal presets and keeps custom session entry required", () => {
   const f = fixture();
@@ -327,7 +352,7 @@ test("pending profile logout blocks duplicate logout, saving, withdrawal and dev
   assert.equal(f.logoutButton().props.pending, true);
   assert.equal(f.find((element) => element.type === "button" && element.props.type === "submit")[0].props.disabled, true);
   assert.equal(f.deletion().props.disabled, true);
-  const deviceToggle = f.find((element) => element.props?.role === "switch")[0];
+  const deviceToggle = f.deviceToggle();
   assert.equal(deviceToggle.props.disabled, true);
   f.logoutButton().props.onClick();
   deviceToggle.props.onClick();
@@ -426,7 +451,7 @@ test("pending Google linking blocks duplicate linking, logout, saving, withdrawa
   assert.equal(f.logoutButton().props.disabled, true);
   assert.equal(f.deletion().props.disabled, true);
   assert.equal(f.find((element) => element.type === "button" && element.props.type === "submit")[0].props.disabled, true);
-  const deviceToggle = f.find((element) => element.props?.role === "switch")[0];
+  const deviceToggle = f.deviceToggle();
   assert.equal(deviceToggle.props.disabled, true);
   f.logoutButton().props.onClick();
   deviceToggle.props.onClick();
@@ -520,7 +545,7 @@ test("pending Google unlink blocks duplicate requests, closing the modal and oth
   assert.equal(f.linkButton().props.disabled, true);
   assert.equal(f.logoutButton().props.disabled, true);
   assert.equal(f.deletion().props.disabled, true);
-  const device = f.find((element) => element.props?.role === "switch")[0];
+  const device = f.deviceToggle();
   assert.equal(device.props.disabled, true);
   f.linkButton().props.onClick();
   f.logoutButton().props.onClick();

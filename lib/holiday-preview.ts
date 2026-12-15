@@ -2,6 +2,7 @@ export const CHRISTMAS_EVENT_PATH = "/event/christmas";
 export const CHRISTMAS_APP_ICON_PATH = `${CHRISTMAS_EVENT_PATH}/app-icon`;
 export const CHRISTMAS_APP_ICON_BACKGROUND = "#E1E4E6";
 export const CHRISTMAS_THEME_COOKIE = "sokna_christmas_theme";
+export const CHRISTMAS_THEME_PREFERENCE_PATH = "/api/preferences/christmas-theme";
 export const ADMIN_EVENTS_PATH = "/admin/events";
 export const ADMIN_CHRISTMAS_PATH = `${ADMIN_EVENTS_PATH}/christmas`;
 

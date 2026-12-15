@@ -109,19 +109,23 @@ test("the manifest keeps the splash background green and uses the default icon f
 
 test("the Apple icon follows the Christmas theme and the startup images stay in the initial head", async () => {
   for (const christmas of [true, false]) {
-    const { default: RootLayout, generateMetadata } = loadTs("app/layout.tsx", {
+    const { default: RootLayout } = loadTs("app/layout.tsx", {
       "next/font/google": { Geist: () => ({ className: "mock-font" }) },
-      "next-themes": { ThemeProvider: () => null },
+      "next-themes": { ThemeProvider: ({ children }) => children },
+      "@/components/christmas-theme-provider": {
+        ChristmasThemeProvider: ({ initialTheme, children }) => createElement("div", { "data-initial-theme": initialTheme }, children),
+      },
       "@/components/ui/sonner": { Toaster: () => null },
       "@/components/site-session-effects": { SiteSessionEffects: () => null },
-      "@/lib/christmas-gift-server": { getChristmasThemeEnabled: async () => christmas },
+      "@/lib/christmas-gift-server": { getChristmasSiteTheme: async () => christmas },
       "./globals.css": {},
     });
-    const { icons } = await generateMetadata();
-    assert.deepEqual(icons, { apple: christmas ? "/event/christmas/app-icon?size=192&v=2" : "/logos/logo_app_icon.png" });
-    const html = renderToStaticMarkup(createElement(RootLayout, null, "SOKNA"));
+    const html = renderToStaticMarkup(await RootLayout({ children: "SOKNA" }));
     const head = html.match(/<head>(.*?)<\/head>/s)?.[1];
     assert.ok(head);
+    const appleIcon = christmas ? "/event/christmas/app-icon?size=192&amp;v=2" : "/logos/logo_app_icon.png";
+    assert.ok(head.includes(`rel="apple-touch-icon" href="${appleIcon}"`));
+    assert.ok(html.includes(`data-initial-theme="${christmas}"`));
     assert.equal((head.match(/rel="manifest"/g) ?? []).length, 1);
     assert.match(head, /rel="manifest" href="\/manifest.webmanifest"\s*\/>/);
     assert.match(head, /rel="apple-touch-startup-image" href="\/app-startup\/1170x2532\.png" media="screen and \(device-width: 390px\) and \(device-height: 844px\) and \(-webkit-device-pixel-ratio: 3\) and \(orientation: portrait\)"/);
@@ -170,6 +174,13 @@ test("local preview bypasses Supabase while an existing route still checks the s
   assert.equal(getSessionChecks(), 1);
 });
 
+test("theme preference requests reach the route without a Supabase session", async () => {
+  const { updateSession, getSessionChecks } = setup({ NODE_ENV: "production" });
+  const request = new NextRequest("https://sokna.example.test/api/preferences/christmas-theme", { method: "POST" });
+  assert.equal((await updateSession(request)).headers.get("x-middleware-next"), "1");
+  assert.equal(getSessionChecks(), 0);
+});
+
 test("the gift link follows event visibility and its decoration follows the saved theme preference", async () => {
   for (const [nodeEnv, host, eventVisible, status, visible, preference] of [
     ["development", "localhost:3085", true, "approved", true],
@@ -209,44 +220,106 @@ test("the gift link follows event visibility and its decoration follows the save
   }
 });
 
-test("the shared header and footer use the same Christmas preference as the landing page", async () => {
-  for (const [nodeEnv, host, decorated, preference] of [
-    ["development", "127.0.0.1:3085", true],
-    ["development", "127.0.0.1:3085", false, "off"],
-    ["development", "preview.example.test", false],
-    ["production", "sokna.example.test", false],
-    ["production", "sokna.example.test", true, "on"],
-    ["production", "sokna.example.test", false, "off"],
-  ]) {
-    const { SiteLayout } = loadTs("components/site-layout.tsx", {
-      "next/headers": { headers: async () => new Headers({ host }), cookies: async () => ({ get: () => ({ value: preference }) }) },
-      "@/components/site-header": { SiteHeader: ({ christmasLogo }) => `header:${christmasLogo}` },
-      "@/components/site-footer": { SiteFooter: ({ christmasLogo }) => `footer:${christmasLogo}` },
-      "@/lib/supabase/server": { createClient: async () => ({ rpc: async () => ({ data: 2026, error: null }) }) },
-    }, { process: { env: { NODE_ENV: nodeEnv, SOKNA_HOLIDAY_PREVIEW: "1", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55493" } } });
-
-    const html = renderToStaticMarkup(await SiteLayout({ children: "content" }));
-    assert.ok(html.includes(`header:${decorated}`));
-    assert.ok(html.includes(`footer:${decorated}`));
+test("the same-origin preference route saves only a cookie and rejects invalid or disabled changes", async () => {
+  const origin = "https://sokna.example.test";
+  const request = (body, from = origin) => new Request(`${origin}/api/preferences/christmas-theme`, {
+    method: "POST",
+    headers: { Origin: from, "Content-Type": "application/json" },
+    body,
+  });
+  for (const theme of [null, false, true]) {
+    const { POST } = loadTs("app/api/preferences/christmas-theme/route.ts", {
+      "@/lib/christmas-gift-server": { getChristmasSiteTheme: async () => theme },
+    });
+    assert.equal((await POST(request("true", "https://other.example.test"))).status, 403);
+    assert.equal((await POST(request('"off"'))).status, 400);
+    assert.equal((await POST(request("invalid json"))).status, 400);
+    for (const enabled of [true, false]) {
+      const response = await POST(request(JSON.stringify(enabled)));
+      assert.equal(response.status, theme === null ? 404 : 204);
+      assert.equal(await response.text(), "");
+      const cookie = response.headers.get("set-cookie");
+      if (theme === null) assert.equal(cookie, null);
+      else {
+        assert.match(cookie, new RegExp(`^sokna_christmas_theme=${enabled ? "on" : "off"};`));
+        assert.match(cookie, /HttpOnly/);
+        assert.match(cookie, /SameSite=lax/i);
+        assert.match(cookie, /Secure/);
+        assert.equal(response.headers.get("cache-control"), "private, no-store");
+      }
+    }
   }
 });
 
-test("the browser theme preference can be saved wherever the landing toggle is available", async () => {
-  for (const theme of [null, false, true]) {
-    const writes = [];
-    const { setChristmasThemePreference } = loadTs("app/profile/christmas-theme-actions.ts", {
-      "next/headers": { cookies: async () => ({ set: (...args) => writes.push(args) }) },
-      "@/lib/christmas-gift-server": {
-        getChristmasSiteTheme: async () => theme,
+test("the shared theme changes immediately, serializes saves, and restores the last choice on failure", async () => {
+  const state = [];
+  const pending = { current: false };
+  const requests = [];
+  const errors = [];
+  let cursor;
+  const { ChristmasThemeProvider } = loadTs("components/christmas-theme-provider.tsx", {
+    react: {
+      createContext: () => ({ Provider: () => null }),
+      useEffect() {},
+      useRef: () => pending,
+      useState(initial) {
+        const index = cursor++;
+        if (!(index in state)) state[index] = initial;
+        return [state[index], (value) => { state[index] = value; }];
       },
-    });
-    assert.equal(await setChristmasThemePreference("off"), false);
-    assert.equal(await setChristmasThemePreference(false), theme !== null);
-    assert.equal(await setChristmasThemePreference(true), theme !== null);
-    assert.deepEqual(writes.map(([name, value]) => [name, value]), theme !== null ? [
-      ["sokna_christmas_theme", "off"], ["sokna_christmas_theme", "on"],
-    ] : []);
-  }
+    },
+    "@/components/ui/sonner": { toast: { error: (message) => errors.push(message) } },
+  }, {
+    fetch: (path, options) => new Promise((resolve) => requests.push({ path, options, resolve })),
+  });
+  const read = () => {
+    cursor = 0;
+    return ChristmasThemeProvider({ initialTheme: false, children: null }).props.value;
+  };
+
+  assert.equal(read().enabled, false);
+  const first = read().toggle();
+  assert.equal(read().enabled, true);
+  assert.equal(read().saving, true);
+  await read().toggle();
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].path, "/api/preferences/christmas-theme");
+  assert.equal(requests[0].options.body, "true");
+  requests[0].resolve({ status: 204 });
+  await first;
+  assert.equal(read().saving, false);
+
+  const second = read().toggle();
+  assert.equal(read().enabled, false);
+  requests[1].resolve({ status: 500 });
+  await second;
+  assert.equal(read().enabled, true);
+  assert.equal(read().saving, false);
+  assert.equal(errors.length, 1);
+});
+
+test("only personal settings shows the theme switch and its visible description", () => {
+  const mocks = {
+    "@/components/christmas-theme-provider": {
+      useChristmasTheme: () => ({ enabled: true, saving: false, toggle() {} }),
+    },
+    "@/components/christmas-landing-decoration": {
+      ChristmasSnow: () => createElement("div", { "data-snow": "" }),
+      ChristmasTree: () => createElement("div", { "data-tree": "" }),
+    },
+  };
+  const { Landing } = loadTs("components/landing.tsx", mocks);
+  const { PersonalSettings } = loadTs("app/profile/personal-settings.tsx", mocks);
+  const landing = renderToStaticMarkup(createElement(Landing, { isLoggedIn: true }));
+  assert.match(landing, /data-snow.*data-tree/s);
+  assert.doesNotMatch(landing, /role="switch"/);
+
+  const settings = renderToStaticMarkup(createElement(PersonalSettings));
+  assert.match(settings, /개인 설정/);
+  assert.match(settings, /<p id="([^"]+)" class="text-sm font-medium">크리스마스 테마<\/p>.*aria-labelledby="\1"/s);
+  assert.match(settings, /<p id="([^"]+)"[^>]*>이 브라우저에 적용됩니다\. 끄면 기본 디자인으로 돌아갑니다\.<\/p>.*aria-describedby="\1"/s);
+  assert.match(settings, /role="switch" aria-checked="true"/);
+  assert.doesNotMatch(settings, /sr-only|<svg/);
 });
 
 test("the site theme is a browser preference independent of event submission access", async () => {
@@ -264,7 +337,7 @@ test("the site theme is a browser preference independent of event submission acc
     ["production", "sokna.example.test", false, false, true, undefined, false],
   ]) {
     let dbRequests = 0;
-    const { getChristmasSiteTheme, getChristmasThemeEnabled } = loadTs("lib/christmas-gift-server.ts", {
+    const { getChristmasSiteTheme } = loadTs("lib/christmas-gift-server.ts", {
       react: { cache: (fn) => fn },
       "next/headers": { headers: async () => new Headers({ host }), cookies: async () => ({ get: () => ({ value: preference }) }) },
       "@/lib/holiday-preview-request": { canViewHolidayPreviewRequest: async () => fixture },
@@ -279,7 +352,6 @@ test("the site theme is a browser preference independent of event submission acc
       process: { env: { NODE_ENV: nodeEnv, NEXT_PUBLIC_SUPABASE_URL: fixture ? "http://127.0.0.1:55493" : "https://project.supabase.co" } },
     });
     assert.equal(await getChristmasSiteTheme(), expected, [nodeEnv, host, fixture, allowed, visible, preference].join(", "));
-    assert.equal(await getChristmasThemeEnabled(), expected === true);
     if (nodeEnv === "production") assert.equal(dbRequests, 0);
   }
 });

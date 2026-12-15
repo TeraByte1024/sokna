@@ -6,6 +6,7 @@ import {
   canViewHolidayPreview,
   CHRISTMAS_APP_ICON_PATH,
   CHRISTMAS_EVENT_PATH,
+  CHRISTMAS_THEME_PREFERENCE_PATH,
   isChristmasEventPath,
   isLocalChristmasDatabase,
   isLoopbackHost,
@@ -24,6 +25,8 @@ const previousChristmasPaths = new Map([
 
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  if (pathname === CHRISTMAS_THEME_PREFERENCE_PATH) return NextResponse.next({ request });
+
   const adminEventPath = pathname === ADMIN_EVENTS_PATH || pathname.startsWith(`${ADMIN_EVENTS_PATH}/`);
   const destinationPath = previousChristmasPaths.get(pathname);
   const eventPath = destinationPath ?? pathname;
