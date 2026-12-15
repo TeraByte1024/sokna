@@ -1186,6 +1186,17 @@ export type Database = {
         Args: { p_message: string; p_video_id: string; p_year: number }
         Returns: Json
       }
+      save_christmas_management_settings: {
+        Args: {
+          p_enabled: boolean
+          p_event_ends_at: string
+          p_event_starts_at: string
+          p_expected_year: number
+          p_submissions_open: boolean
+          p_year: number
+        }
+        Returns: Json
+      }
       set_christmas_submissions_open: {
         Args: { p_submissions_open: boolean; p_year: number }
         Returns: Json
