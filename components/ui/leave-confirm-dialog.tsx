@@ -20,6 +20,13 @@ export interface LeaveConfirmDialogProps {
   onConfirm: () => void;
 }
 
+type HistoryNavigation = EventTarget & { currentEntry: { index: number } | null };
+type HistoryNavigateEvent = Event & {
+  navigationType: string;
+  hashChange: boolean;
+  destination: { index: number; sameDocument: boolean };
+};
+
 export function LeaveConfirmDialog({
   isOpen,
   title = "페이지를 벗어나시겠습니까?",
@@ -158,9 +165,28 @@ export function useUnsavedChangesWarning({
     return () => window.removeEventListener("click", handleAnchorClick, true);
   }, [isDirty]);
 
-  // 3. 브라우저 뒤로가기 / 앞으로가기 (popstate)
+  // 3. 브라우저 뒤로가기 / 앞으로가기
   useEffect(() => {
     if (!isDirty) return;
+
+    const navigation = (window as Window & { navigation?: HistoryNavigation }).navigation;
+    const handleNavigate = (e: Event) => {
+      const event = e as HistoryNavigateEvent;
+      const current = navigation?.currentEntry;
+      if (
+        isSubmittingRef.current || !event.cancelable || !current || event.hashChange ||
+        event.navigationType !== "traverse" || !event.destination.sameDocument
+      ) return;
+
+      const distance = event.destination.index - current.index;
+      if (!distance) return;
+
+      event.preventDefault();
+      setPendingNavUrl(null);
+      setPendingLink(null);
+      setPendingAction(() => () => window.history.go(distance));
+      setShowLeaveModal(true);
+    };
 
     const handlePopState = () => {
       if (isSubmittingRef.current) return;
@@ -174,8 +200,12 @@ export function useUnsavedChangesWarning({
       }
     };
 
+    navigation?.addEventListener("navigate", handleNavigate);
     window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
+    return () => {
+      navigation?.removeEventListener("navigate", handleNavigate);
+      window.removeEventListener("popstate", handlePopState);
+    };
   }, [isDirty]);
 
   const confirmLeave = () => {

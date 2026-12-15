@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { saveChristmasGift } from "@/app/event/christmas/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { LeaveConfirmDialog, useUnsavedChangesWarning } from "@/components/ui/leave-confirm-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { CHRISTMAS_MESSAGE_LIMIT, CHRISTMAS_SUBMISSIONS_CLOSED, christmasVideoUrl, parseChristmasVideoId, type ChristmasGiftState } from "@/lib/christmas-gifts";
 import { cn } from "@/lib/utils";
@@ -50,10 +51,16 @@ export function ChristmasGiftExchange({ year, initialState, themed, draftNotice 
   const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const canSave = state.submissionsOpen && !draftNotice;
   const [draftLink, setDraftLink] = useState<string>();
-  const videoLink = draftLink ?? (state.entry ? christmasVideoUrl(state.entry.videoId) : "");
+  const [draftMessage, setDraftMessage] = useState<string>();
+  const savedLink = state.entry ? christmasVideoUrl(state.entry.videoId) : "";
+  const savedMessage = state.entry?.message ?? "";
+  const videoLink = draftLink ?? savedLink;
+  const message = draftMessage ?? savedMessage;
   const videoId = parseChristmasVideoId(videoLink);
-  const [feedback, setFeedback] = useState<{ message: string; error: boolean }>();
   const [saving, startSaving] = useTransition();
+  const { showLeaveModal, cancelLeave, confirmLeave } = useUnsavedChangesWarning({
+    isDirty: Boolean(state.submissionsOpen || draftNotice) && (videoLink !== savedLink || message !== savedMessage),
+  });
 
   useLayoutEffect(() => {
     const input = messageInput.current;
@@ -78,7 +85,7 @@ export function ChristmasGiftExchange({ year, initialState, themed, draftNotice 
       observer.disconnect();
       input.removeEventListener("input", resize);
     };
-  }, [state.entry?.message, state.submissionsOpen]);
+  }, [updatedState, savedMessage, state.submissionsOpen, draftNotice]);
 
   useEffect(() => {
     if (!state.eventEndsAt) return;
@@ -111,19 +118,22 @@ export function ChristmasGiftExchange({ year, initialState, themed, draftNotice 
     event.preventDefault();
     if (!canSave || saving) return;
     const form = new FormData(event.currentTarget);
-    setFeedback(undefined);
+    const isEdit = Boolean(state.entry);
     startSaving(async () => {
       try {
         const result = await saveChristmasGift(year, form);
         if (result.ok) {
+          setDraftLink((current) => current === draftLink ? undefined : current);
+          setDraftMessage((current) => current === draftMessage ? undefined : current);
           setUpdatedState({ initial: initialState, value: result.state });
-          setFeedback({ message: "추천곡을 저장했어요.", error: false });
+          cancelLeave();
+          toast.success(isEdit ? "추천곡을 수정했어요." : "추천곡을 저장했어요.", { id: "christmas-gift-save" });
         } else {
-          setFeedback({ message: result.message, error: true });
+          toast.error(result.message, { id: "christmas-gift-save" });
           if (result.refresh) router.refresh();
         }
       } catch {
-        setFeedback({ message: "추천곡을 저장하지 못했어요. 다시 시도해 주세요.", error: true });
+        toast.error("추천곡을 저장하지 못했어요. 다시 시도해 주세요.", { id: "christmas-gift-save" });
       }
     });
   }
@@ -144,35 +154,42 @@ export function ChristmasGiftExchange({ year, initialState, themed, draftNotice 
   }
 
   return (
-    <form method="post" onSubmit={save} aria-label="추천곡 응모" aria-describedby="christmas-recommend-note" className={cn("space-y-4 sm:space-y-5", styles.giftForm, themed && styles.letterForm)}>
-      <p id="christmas-recommend-note" className={themed ? styles.postcardNote : "text-sm text-muted-foreground"}>
-        {draftNotice ?? "선택한 곡과 작성한 내용은 나중에 수정할 수 있어요."}
-      </p>
+    <>
+      <form method="post" onSubmit={save} aria-label="추천곡 응모" aria-describedby="christmas-recommend-note" className={cn("space-y-4 sm:space-y-5", styles.giftForm, themed && styles.letterForm)}>
+        <p id="christmas-recommend-note" className={themed ? styles.postcardNote : "text-sm text-muted-foreground"}>
+          {draftNotice ?? "선택한 곡과 작성한 내용은 나중에 수정할 수 있어요."}
+        </p>
 
-      <div className="space-y-1">
-        <label htmlFor="christmas-youtube" className={themed ? styles.letterLabel : "text-sm font-medium"}>추천곡 유튜브 링크</label>
-        <div className="flex items-center gap-2 sm:gap-3">
-          <Button type="button" size="sm" variant={themed ? "ghost" : "outline"} className={cn("h-11 shrink-0 gap-1.5", themed && styles.letterPaste)} onClick={pasteVideoLink} disabled={saving}>
-            <ClipboardPaste aria-hidden="true" />붙여넣기
-          </Button>
-          <div className={themed ? styles.letterLink : "min-w-0 flex-1"}>
-            {themed && <Link2 className={styles.letterLinkIcon} size={17} aria-hidden="true" />}
-            <Input ref={videoLinkInput} id="christmas-youtube" name="youtube" type="url" inputMode="url" autoCapitalize="none" spellCheck={false} required maxLength={2048} placeholder="https://youtu.be/…" className={cn("h-11 min-w-0", themed && styles.letterField)} value={videoLink} onChange={(event) => setDraftLink(event.target.value)} />
+        <div className="space-y-1">
+          <label htmlFor="christmas-youtube" className={themed ? styles.letterLabel : "text-sm font-medium"}>추천곡 유튜브 링크</label>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Button type="button" size="sm" variant={themed ? "ghost" : "outline"} className={cn("h-11 shrink-0 gap-1.5", themed && styles.letterPaste)} onClick={pasteVideoLink} disabled={saving}>
+              <ClipboardPaste aria-hidden="true" />붙여넣기
+            </Button>
+            <div className={themed ? styles.letterLink : "min-w-0 flex-1"}>
+              {themed && <Link2 className={styles.letterLinkIcon} size={17} aria-hidden="true" />}
+              <Input ref={videoLinkInput} id="christmas-youtube" name="youtube" type="url" inputMode="url" autoCapitalize="none" spellCheck={false} required maxLength={2048} placeholder="https://youtu.be/…" className={cn("h-11 min-w-0", themed && styles.letterField)} value={videoLink} onChange={(event) => setDraftLink(event.target.value)} />
+            </div>
           </div>
         </div>
-      </div>
 
-      <ChristmasVideoFrame videoId={videoId} themed={themed} />
+        <ChristmasVideoFrame videoId={videoId} themed={themed} />
 
-      <div>
-        <label htmlFor="christmas-message" className="sr-only">메시지 (선택)</label>
-        <Textarea ref={messageInput} id="christmas-message" name="message" wrap="soft" maxLength={CHRISTMAS_MESSAGE_LIMIT} className={cn(styles.messageField, themed && styles.letterField)} placeholder="이 노래를 추천하는 이유와 남기고 싶은 말을 적어주세요." defaultValue={state.entry?.message ?? ""} rows={4} />
-      </div>
+        <div>
+          <label htmlFor="christmas-message" className="sr-only">메시지 (선택)</label>
+          <Textarea ref={messageInput} id="christmas-message" name="message" wrap="soft" maxLength={CHRISTMAS_MESSAGE_LIMIT} className={cn(styles.messageField, themed && styles.letterField)} placeholder="이 노래를 추천하는 이유와 남기고 싶은 말을 적어주세요." value={message} onChange={(event) => setDraftMessage(event.target.value)} rows={4} />
+        </div>
 
-      <div className={cn(styles.letterFooter, canSave && styles.mobileAction)}>
-        {feedback && <p role={feedback.error ? "alert" : "status"} className={cn(styles.letterFeedback, feedback.error ? "text-destructive" : "text-muted-foreground", themed && (feedback.error ? styles.letterError : styles.letterNote))}>{feedback.message}</p>}
-        <Button type="submit" pending={saving} disabled={!canSave || !hydrated} className={cn("min-h-11 w-full px-5 md:ml-auto md:w-auto", canSave && styles.mobileActionButton, themed && `rounded-full ${styles.berryButton}`)}><Send aria-hidden="true" />{state.entry ? "추천곡 수정" : "추천곡 보내기"}</Button>
-      </div>
-    </form>
+        <div className={cn(styles.letterFooter, canSave && styles.mobileAction)}>
+          <Button type="submit" pending={saving} disabled={!canSave || !hydrated} className={cn("min-h-11 w-full px-5 md:ml-auto md:w-auto", canSave && styles.mobileActionButton, themed && `rounded-full ${styles.berryButton}`)}><Send aria-hidden="true" />{state.entry ? "추천곡 수정" : "추천곡 보내기"}</Button>
+        </div>
+      </form>
+      <LeaveConfirmDialog
+        isOpen={showLeaveModal}
+        description="추천곡 링크나 메시지의 변경사항이 저장되지 않았습니다. 지금 페이지를 벗어나면 입력한 내용이 사라집니다."
+        onClose={cancelLeave}
+        onConfirm={confirmLeave}
+      />
+    </>
   );
 }

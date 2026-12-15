@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createElement } from "react";
+import { createElement, forwardRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loadTs } from "./helpers/load-ts.mjs";
 
@@ -144,6 +144,109 @@ test("the gifts page keeps the administrator form available and only enables eli
     assert.match(submit[1], /disabled=""/);
     assert.equal(html.includes("floating-action"), save);
   }
+});
+
+test("Christmas recommendations warn about unsaved edits and keep the form open after saving", async () => {
+  const initialState = { entry: null, eventEndsAt: null, submissionsOpen: true };
+  const savedState = { ...initialState, entry: { videoId: "dQw4w9WgXcQ", message: "저장된 엽서" } };
+  const states = [];
+  const operations = [];
+  const form = new FormData();
+  let stateIndex = 0;
+  let saving;
+  let result = { ok: true, state: savedState };
+  let dirty;
+  const leaveDialog = () => null;
+  const noop = () => {};
+  const { ChristmasGiftExchange } = loadTs("components/christmas-gift-exchange.tsx", {
+    react: {
+      forwardRef,
+      useEffect: noop,
+      useLayoutEffect: noop,
+      useRef: () => ({ current: null }),
+      useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
+      useState() {
+        const index = stateIndex++;
+        return [states[index], (value) => { states[index] = typeof value === "function" ? value(states[index]) : value; }];
+      },
+      useTransition: () => [false, (save) => { saving = save(); }],
+    },
+    "next/navigation": { useRouter: () => ({ refresh: () => operations.push(["refresh"]) }) },
+    sonner: { toast: {
+      success: (message) => operations.push(["success", message]),
+      error: (message) => operations.push(["error", message]),
+    } },
+    "@/app/event/christmas/actions": { saveChristmasGift: async (...args) => {
+      operations.push(["submit", ...args]);
+      return result;
+    } },
+    "@/components/ui/leave-confirm-dialog": {
+      LeaveConfirmDialog: leaveDialog,
+      useUnsavedChangesWarning({ isDirty }) {
+        dirty = isDirty;
+        return { showLeaveModal: isDirty, cancelLeave: noop, confirmLeave: noop };
+      },
+    },
+    "./christmas-gift-exchange.module.css": {},
+  }, { FormData: function SubmittedForm() { return form; } });
+
+  function render() {
+    stateIndex = 0;
+    return ChristmasGiftExchange({ year: 2026, initialState, themed: false });
+  }
+
+  async function submit() {
+    render().props.children[0].props.onSubmit({ preventDefault: noop });
+    await saving;
+  }
+
+  function changeField(name, value) {
+    function find(element) {
+      if (element?.props?.name === name) return element;
+      for (const child of [element?.props?.children].flat()) {
+        if (child?.props) {
+          const field = find(child);
+          if (field) return field;
+        }
+      }
+    }
+    find(render()).props.onChange({ target: { value } });
+  }
+
+  assert.equal(render().props.children[1].props.isOpen, false);
+  changeField("youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  assert.equal(render().props.children[1].props.isOpen, true);
+  changeField("youtube", "");
+  assert.equal(render().props.children[1].props.isOpen, false);
+  changeField("message", "저장된 엽서  ");
+  const warning = render().props.children[1];
+  assert.equal(warning.type, leaveDialog);
+  assert.equal(warning.props.isOpen, true);
+  assert.match(warning.props.description, /입력한 내용이 사라집니다/);
+
+  await submit();
+  const html = renderToStaticMarkup(render());
+  assert.match(html, /<form.*추천곡 수정/s);
+  assert.match(html, /저장된 엽서/);
+  assert.match(html, /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+  assert.doesNotMatch(html, /추천곡을 저장했어요\.|추천곡이 등록됐어요/);
+  assert.equal(dirty, false);
+  assert.deepEqual(operations, [["submit", 2026, form], ["success", "추천곡을 저장했어요."]]);
+
+  changeField("message", "저장하지 못한 수정");
+  result = { ok: false, message: "추천곡 등록과 수정이 마감됐어요.", refresh: true };
+  await submit();
+  const afterFailedEdit = renderToStaticMarkup(render());
+  assert.match(afterFailedEdit, /저장하지 못한 수정/);
+  assert.doesNotMatch(afterFailedEdit, /등록과 수정이 마감/);
+  assert.equal(dirty, true);
+  assert.deepEqual(operations.slice(-2), [["error", result.message], ["refresh"]]);
+
+  result = { ok: true, state: { ...savedState, entry: { ...savedState.entry, message: "저장하지 못한 수정" } } };
+  await submit();
+  render();
+  assert.equal(dirty, false);
+  assert.deepEqual(operations.at(-1), ["success", "추천곡을 수정했어요."]);
 });
 
 test("both administrator menus expose events when the administrator can use the direct route", async () => {

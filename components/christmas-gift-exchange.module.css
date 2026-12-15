@@ -336,9 +336,6 @@
   .postage { top: 1.75rem; }
 }
 
-.letterNote { color: var(--letter-note); }
-.letterError { color: var(--letter-error); }
-
 .letterLabel {
   color: var(--letter-accent);
   font-size: .875rem;
@@ -488,22 +485,12 @@
   padding-top: 1rem;
 }
 
-.letterFeedback {
-  font-size: .875rem;
-  line-height: 1.5;
-  word-break: keep-all;
-}
-
 @media (max-width: 767px) {
   .mobileActionLayout {
     --mobile-tab-bar-bottom-space: calc(4rem + env(safe-area-inset-bottom, 0px));
     --mobile-action-height: 3rem;
     --mobile-action-bottom: calc(var(--mobile-tab-bar-bottom-space) + .875rem);
     padding-bottom: calc(var(--mobile-action-bottom) + var(--mobile-action-height) + 1rem);
-  }
-
-  .mobileActionLayout:has(.letterFeedback) {
-    padding-bottom: calc(var(--mobile-action-bottom) + var(--mobile-action-height) + 4rem);
   }
 
   .giftForm :is(input, textarea) {
@@ -533,15 +520,6 @@
 
   .berryButton.mobileActionButton {
     box-shadow: 0 .45rem 1.5rem -.25rem #4d122d7a;
-  }
-
-  .letterFeedback {
-    max-width: 100%;
-    padding: .35rem .7rem;
-    border: 1px solid var(--paper-edge, hsl(var(--border)));
-    border-radius: .7rem;
-    background: var(--paper, hsl(var(--card)));
-    text-align: center;
   }
 }
 

@@ -504,6 +504,40 @@ function eventSurface() {
   };
 }
 
+test('guarded browser traversal resumes only after the leave dialog is confirmed', () => {
+  const guardHooks = hookRuntime();
+  const navigations = [];
+  const navigation = { ...eventSurface(), currentEntry: { index: 2 } };
+  const window = { ...eventSurface(), navigation, history: { go: (distance) => navigations.push(distance) } };
+  const { useUnsavedChangesWarning } = loadSource('components/ui/leave-confirm-dialog.tsx', {
+    react: guardHooks.react,
+    'react/jsx-runtime': {},
+    'next/navigation': { useRouter: () => ({}) },
+    'lucide-react': {},
+    '@/components/ui/button': {},
+    '@/lib/confirmed-navigation': {},
+  }, { window });
+  const renderGuard = () => guardHooks.render(() => useUnsavedChangesWarning({ isDirty: true }));
+  const traverse = (index) => navigation.dispatchEvent({
+    type: 'navigate', navigationType: 'traverse', cancelable: true,
+    destination: { index, sameDocument: true },
+    preventDefault() { this.defaultPrevented = true; },
+  });
+
+  renderGuard();
+  assert.equal(traverse(1), false);
+  assert.equal(renderGuard().showLeaveModal, true);
+  renderGuard().cancelLeave();
+  assert.equal(renderGuard().showLeaveModal, false);
+  assert.deepEqual(navigations, []);
+
+  assert.equal(traverse(4), false);
+  renderGuard().confirmLeave();
+  assert.deepEqual(navigations, [2]);
+  assert.equal(traverse(4), true);
+  guardHooks.cleanup();
+});
+
 test('confirmed guarded notification navigation marks read after approval, even when the link disappears', async () => {
   const jsxRuntime = await import('react/jsx-runtime');
   for (const outcome of ['confirm', 'cancel', 'account-change']) {
