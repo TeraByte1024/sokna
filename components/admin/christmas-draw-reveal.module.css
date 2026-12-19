@@ -1,0 +1,139 @@
+.dialog {
+  box-sizing: border-box;
+  width: min(calc(100% - 2rem), 32rem);
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .8rem clamp(.9rem, 4vw, 1.7rem) 1.25rem;
+}
+
+.dialog::backdrop { background: #101c17ad; }
+:global(body):has(.dialog:modal) { overflow: hidden; }
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 1.15rem;
+  font-weight: 750;
+}
+
+.header button { width: 2.75rem; height: 2.75rem; }
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: clamp(11rem, 53vw, 17rem);
+  place-items: center;
+  padding-block: .75rem;
+}
+
+.stage::before {
+  position: absolute;
+  z-index: -1;
+  inset: 14% 3% 6%;
+  background: radial-gradient(ellipse, #e9bc6059, transparent 66%);
+  content: "";
+}
+
+.stage .present {
+  position: absolute;
+  inset: auto auto 18%;
+  width: clamp(5.1rem, 24vw, 8rem);
+  aspect-ratio: 1.24;
+  transform-origin: 50% 96%;
+  box-shadow: 0 .6rem 1.1rem -.45rem #43212460;
+}
+
+.stage[data-revealed] .present { visibility: hidden; }
+
+.stage .photo {
+  z-index: 1;
+  width: min(100%, 24rem);
+  margin: 0;
+}
+
+.cover {
+  position: relative;
+  display: grid;
+  aspect-ratio: 16 / 9;
+  place-items: center;
+  overflow: hidden;
+  border-radius: .12rem;
+  background: var(--paper-glow);
+  color: var(--letter-accent);
+}
+
+.cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.messageSlot {
+  min-height: 4.5rem;
+  padding-top: .5rem;
+}
+
+.progress {
+  color: var(--letter-note);
+  font-size: .875rem;
+  text-align: center;
+}
+
+.message {
+  border-inline-start: 2px solid var(--letter-rule);
+  padding-inline-start: .85rem;
+  color: var(--letter-ink);
+  font-size: .9rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog:modal { animation: enter .2s ease-out both; }
+  .dialog:modal::backdrop { animation: enter .2s ease-out both; }
+  .dialog:modal .stage:not([data-revealed]) .present { animation: shake .95s ease-in-out infinite; }
+  .stage[data-revealed] .present { visibility: visible; animation: dropBox .75s ease-out both; }
+  .stage[data-revealed] .lid { animation: liftLid .7s ease-out both; }
+  .stage[data-revealed] .photo { animation: liftPhoto .8s cubic-bezier(.19, .73, .27, 1) .14s both; }
+  .message { animation: showMessage .28s ease-out .96s both; }
+}
+
+@keyframes enter { from { opacity: 0; } }
+
+@keyframes shake {
+  0%, 14%, 68%, 100% { transform: translateY(0) rotate(0); }
+  22%, 42% { transform: translateY(-.14rem) rotate(-7deg); }
+  31%, 52% { transform: translateY(-.24rem) rotate(7deg); }
+  60% { transform: translateY(-.08rem) rotate(-3deg); }
+}
+
+@keyframes dropBox {
+  0%, 22% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(24%) scale(.92); }
+}
+
+@keyframes liftLid {
+  0% { transform: translateY(0) rotate(0); }
+  55% { opacity: 1; transform: translate(-74%, -146%) rotate(-29deg); }
+  100% { opacity: 0; transform: translate(-105%, -114%) rotate(-43deg); }
+}
+
+@keyframes liftPhoto {
+  from { opacity: 0; transform: translateY(47%) scale(.14) rotate(9deg); }
+  62% { opacity: 1; transform: translateY(-9%) scale(1.025) rotate(-3deg); }
+  to { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+
+@keyframes showMessage {
+  from { opacity: 0; transform: translateY(.45rem); }
+  to { opacity: 1; transform: translateY(0); }
+}

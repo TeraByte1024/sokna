@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { Snowflake } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { ChristmasTreeMark } from "./christmas-logo-decoration";
 import styles from "./christmas-landing.module.css";
 
@@ -33,13 +34,20 @@ export function ChristmasTree() {
       <span className={styles.ground} />
       <span className={styles.trunk} />
       <ChristmasTreeMark className={styles.treeMark} scene />
-      {[styles.redPresent, styles.goldPresent].map((color) => (
-        <span key={color} className={`${styles.present} ${color}`}>
-          <span className={styles.presentLid} />
-          <span className={styles.presentRibbon} />
-          <span className={styles.presentBow} />
-        </span>
-      ))}
+      <ChristmasPresent className={styles.redPresent} />
+      <ChristmasPresent color="gold" className={styles.goldPresent} />
     </div>
+  );
+}
+
+export function ChristmasPresent({ color = "red", className, lidClassName }: {
+  color?: "red" | "gold";
+  className?: string;
+  lidClassName?: string;
+}) {
+  return (
+    <span aria-hidden="true" className={cn(styles.present, color === "red" ? styles.redWrap : styles.goldWrap, className)}>
+      <span className={cn(styles.presentLid, lidClassName)}><span className={styles.presentBow} /></span>
+    </span>
   );
 }

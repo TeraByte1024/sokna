@@ -348,6 +348,24 @@ test("draw history uses ascending numbers, selects the latest pick, and switches
   assert.deepEqual(picks, [newest, earlier]);
 });
 
+test("the draw reveal pairs the selected thumbnail with its optional message", () => {
+  const { ChristmasDrawReveal } = loadTs("components/admin/christmas-draw-reveal.tsx", {
+    "@/components/christmas-landing-decoration": { ChristmasPresent: () => createElement("span", { "data-present": "" }) },
+    "@/components/christmas-gift-exchange.module.css": {},
+    "./christmas-draw-reveal.module.css": {},
+  });
+  const render = (pick) => renderToStaticMarkup(createElement(ChristmasDrawReveal, {
+    dialogRef: { current: null }, pick, onClose() {},
+  }));
+  const waiting = render(null);
+  assert.match(waiting, /data-present.*선물을 여는 중/s);
+  assert.doesNotMatch(waiting, /<img|<blockquote/);
+  const pick = { position: 2, videoId: "E8gmARGvPlI", message: "따뜻한 연말 보내세요!" };
+  const opened = render(pick);
+  assert.match(opened, /data-revealed=.*<img[^>]+img\.youtube\.com\/vi\/E8gmARGvPlI\/mqdefault\.jpg.*<blockquote[^>]*>따뜻한 연말 보내세요!<\/blockquote>/s);
+  assert.doesNotMatch(render({ ...pick, message: "" }), /<blockquote/);
+});
+
 test("authorized administrators can save settings, draw and reset on localhost, the fixture, and production", async () => {
   for (const options of [
     { nodeEnv: "development", admin: true, allowed: true },
@@ -364,8 +382,10 @@ test("authorized administrators can save settings, draw and reset on localhost, 
       "@/components/christmas-landing-decoration": {
         ChristmasSnow: () => createElement("div", { "data-snow": "" }),
         ChristmasTree: () => createElement("div", { "data-tree": "" }),
+        ChristmasPresent: () => null,
       },
       "./christmas-draw-panel.module.css": { settingsPanel: "settings-panel", letter: "letter" },
+      "./christmas-draw-reveal.module.css": {},
       "@/components/admin/christmas-draw-result": { ChristmasDrawResult: () => null },
     };
     const { default: Page } = loadTs("app/admin/events/christmas/page.tsx", dependencies);

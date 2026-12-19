@@ -136,16 +136,20 @@
   background: var(--lid-color);
 }
 
-.presentRibbon {
+.present::before,
+.presentLid::before {
   position: absolute;
-  inset: -4% 42% 0;
+  inset: 0 var(--ribbon-inset, 42%);
   background: var(--ribbon-color);
+  content: "";
 }
+
+.presentLid::before { --ribbon-inset: 42.73%; }
 
 .presentBow {
   position: absolute;
-  inset: -30% 25% auto;
-  height: 31%;
+  inset: -90% 27.25% auto;
+  height: 107%;
 }
 
 .presentBow::before,
@@ -164,16 +168,22 @@
 
 .redPresent {
   inset: 75% 22% 9% 60%;
+  transform: rotate(4deg);
+}
+
+.redWrap {
   --box-color: #a6384b;
   --lid-color: #ce5660;
   --ribbon-color: #f8d88e;
-  transform: rotate(4deg);
 }
 
 .goldPresent {
   inset: 80% 57% 9% 28%;
+  transform: rotate(-5deg);
+}
+
+.goldWrap {
   --box-color: #dda953;
   --lid-color: #f1c775;
   --ribbon-color: #a94051;
-  transform: rotate(-5deg);
 }
