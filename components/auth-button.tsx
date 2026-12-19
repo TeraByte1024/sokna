@@ -8,7 +8,7 @@ import { UserProfileMenu } from "./user-profile-menu";
 import { LogoutButton } from "./logout-button";
 import { NotificationMenu } from "./notification-menu";
 import { getUnreadNotificationCount } from "@/lib/notifications";
-import { canUseLocalChristmasEvent, getChristmasEventVisibility, getChristmasGiftThemeEnabled, getChristmasManagementYear } from "@/lib/christmas-gift-server";
+import { canUseLocalChristmasEvent, getChristmasEventVisibility, getChristmasManagementYear } from "@/lib/christmas-gift-server";
 import { cn } from "@/lib/utils";
 import { ChristmasGiftButton } from "./christmas-gift-button";
 import { ShieldAlert, ShieldCheck, Clock, Ticket, UserRound } from "lucide-react";
@@ -88,7 +88,6 @@ export async function AuthButton() {
   }
 
   const showChristmasGift = showAdminGift || (userStatus === "approved" && await getChristmasEventVisibility());
-  const christmasTheme = showChristmasGift && await getChristmasGiftThemeEnabled();
 
   return (
     <div className={cn("flex items-center gap-2.5 text-xs sm:text-sm", showChristmasGift && "max-sm:gap-1.5")}>
@@ -122,7 +121,7 @@ export async function AuthButton() {
         </Badge>
       )}
 
-      {showChristmasGift && <ChristmasGiftButton themed={christmasTheme} />}
+      {showChristmasGift && <ChristmasGiftButton />}
       <NotificationMenu key={user.sub} userId={user.sub} initialUnreadCount={unreadNotificationCount} />
       <ReservationLink />
       <Link

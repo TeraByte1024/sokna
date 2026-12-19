@@ -181,12 +181,13 @@ test("theme preference requests reach the route without a Supabase session", asy
   assert.equal(getSessionChecks(), 0);
 });
 
-test("the gift link follows event visibility and its decoration follows the saved theme preference", async () => {
+test("the gift link follows event visibility and shows the same present for every site theme", async () => {
   for (const [nodeEnv, host, eventVisible, status, visible, preference] of [
     ["development", "localhost:3085", true, "approved", true],
     ["development", "localhost:3085", true, "approved", true, "off"],
     ["development", "preview.example.test", true, "approved", false],
     ["production", "sokna.example.test", true, "approved", true],
+    ["production", "sokna.example.test", true, "approved", true, "on"],
     ["production", "sokna.example.test", true, "approved", true, "off"],
     ["production", "sokna.example.test", false, "approved", false],
     ["production", "sokna.example.test", true, "pending", false],
@@ -210,13 +211,13 @@ test("the gift link follows event visibility and its decoration follows the save
       "./user-profile-menu": { UserProfileMenu: () => null },
       "./logout-button": { LogoutButton: () => null },
       "./notification-menu": { NotificationMenu: () => "[notifications]" },
-      "./christmas-gift-button": { ChristmasGiftButton: ({ themed }) => `[gift:${themed}]` },
+      "./christmas-gift-button.module.css": { button: "gift-button", gift: "present", box: "gift-box", lid: "gift-lid", bow: "gift-bow" },
     }, { process: { env: { NODE_ENV: nodeEnv, SOKNA_HOLIDAY_PREVIEW: "1", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55493" } } });
 
     const html = renderToStaticMarkup(await AuthButton());
     assert.match(html, /\[notifications\]/);
-    if (visible) assert.ok(html.includes(`[gift:${preference !== "off"}][notifications]`));
-    else assert.doesNotMatch(html, /\[gift:/);
+    if (visible) assert.match(html, /<a[^>]*aria-label="크리스마스 추천곡 응모"[^>]*class="[^"]*gift-button"[^>]*href="\/event\/christmas"[^>]*><span class="present"[^>]*><span class="gift-bow"><\/span><span class="gift-box"><\/span><span class="gift-lid"><\/span><\/span><\/a>\[notifications\]/);
+    else assert.doesNotMatch(html, /크리스마스 추천곡 응모|gift-button/);
   }
 });
 

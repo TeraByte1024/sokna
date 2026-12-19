@@ -7,7 +7,6 @@ import { PWA_APP_ICON } from "@/lib/pwa-appearance";
 
 const ChristmasThemeContext = createContext<{
   enabled: boolean | null;
-  preference?: boolean;
   saving: boolean;
   toggle: () => void;
 }>({ enabled: null, saving: false, toggle() {} });
@@ -48,7 +47,7 @@ export function ChristmasThemeProvider({ initialTheme, children }: { initialThem
   }
 
   return (
-    <ChristmasThemeContext.Provider value={{ enabled, preference: initialTheme === null ? undefined : preference, saving, toggle }}>
+    <ChristmasThemeContext.Provider value={{ enabled, saving, toggle }}>
       {children}
     </ChristmasThemeContext.Provider>
   );
