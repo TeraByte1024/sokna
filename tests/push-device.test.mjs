@@ -429,6 +429,8 @@ test("focus, visible and same-account auth events share one in-flight device che
     };
     f.window.dispatchEvent(new Event("focus"));
     await started;
+    assert.equal(f.device.getPushDeviceSnapshot().hasRegisteredToken, true);
+    assert.equal(f.device.getPushDeviceSnapshot().isChecking, false);
     f.document.dispatchEvent(new Event("visibilitychange"));
     f.window.dispatchEvent(new Event("online"));
     f.browser.authChanged("SIGNED_IN", { user: { id: "user-a" } });
@@ -464,6 +466,35 @@ test("passive events inside one second reuse a finished check and later resumes 
   f.document.dispatchEvent(new Event("visibilitychange"));
   await new Promise(setImmediate);
   assert.equal(f.calls.filter((call) => call === "status").length, 1, "unmount removes passive listeners");
+});
+
+test("reopening settings reuses the verified device and refreshes an expired result without turning it off", async () => {
+  const f = fixture({ owner: "user-a" });
+  assert.equal((await f.device.checkPushDeviceForSettings("user-a", true)).hasRegisteredToken, true);
+  f.calls.length = 0;
+
+  f.advance(59_999);
+  assert.equal((await f.device.checkPushDeviceForSettings("user-a", true)).hasRegisteredToken, true);
+  assert.deepEqual(f.calls, []);
+
+  let startCheck, finishCheck;
+  const started = new Promise((resolve) => { startCheck = resolve; });
+  const release = new Promise((resolve) => { finishCheck = resolve; });
+  f.browser.beforeStatus = () => { startCheck(); return release; };
+  f.advance(1);
+  const expired = f.device.checkPushDeviceForSettings("user-a", true);
+  await started;
+  assert.equal(f.device.getPushDeviceSnapshot().hasRegisteredToken, true);
+  assert.equal(f.device.getPushDeviceSnapshot().isChecking, false);
+  finishCheck();
+  assert.equal((await expired).hasRegisteredToken, true);
+  assert.equal(f.calls.filter((call) => call === "status").length, 1);
+
+  f.window.Notification.permission = "denied";
+  const changed = await f.device.checkPushDeviceForSettings("user-a", true);
+  assert.equal(changed.permission, "denied");
+  assert.equal(changed.hasRegisteredToken, false);
+  assert.equal(f.calls.filter((call) => call === "status").length, 2);
 });
 
 test("account, permission and explicit settings changes bypass the passive cooldown", async () => {

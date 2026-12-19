@@ -37,8 +37,10 @@ let supportCheckRequested = false;
 let signingOut = false;
 let suspendedUserId: string | null = null;
 const PASSIVE_REFRESH_INTERVAL_MS = 1_000;
+const SETTINGS_CACHE_MAX_AGE_MS = 60_000;
 let lastCheckedAt = -Infinity;
 let lastCheckedPermission: DeviceState["permission"] | null = null;
+let lastCheckedVersion = -1;
 
 export const getPushDeviceSnapshot = () => state;
 export const getServerPushDeviceSnapshot = () => initialState;
@@ -150,8 +152,11 @@ async function validateDevice(): Promise<DeviceState> {
 	if (isSigningOut()) return state;
 	const version = invalidationVersion;
 	const checkedPermission = browserPermission();
+	// Keep the verified switch value while checking an unchanged session and permission.
+	const canReuseStatus = lastCheckedVersion === version && lastCheckedAt !== -Infinity
+		&& lastCheckedPermission === checkedPermission;
 	let checkFailed = false;
-	publish({ permission: permission(), hasRegisteredToken: false, isChecking: true });
+	publish({ permission: permission(), hasRegisteredToken: canReuseStatus && state.hasRegisteredToken, isChecking: !canReuseStatus });
 	try {
 		if (supportCheckRequested || browserPermission() === "granted") {
 			supportCheckRequested = false;
@@ -169,21 +174,26 @@ async function validateDevice(): Promise<DeviceState> {
 			});
 		}
 		if (isSigningOut() || version !== invalidationVersion) return state;
-		publish({ userId: account.userId, hasMarketingConsent: account.marketingOptIn });
-		if (!account.userId) clearLocalOwner();
-		else if (local && account.registered) saveLocalDevice(local.token, account.userId);
-		if (!account.userId || !account.marketingOptIn || !local || !account.registered
-			|| permission() !== "granted" || isSigningOut() || version !== invalidationVersion) return state;
+		const { userId, marketingOptIn, registered } = account;
+		const canReceivePush = userId && marketingOptIn && local && registered && permission() === "granted";
+		publish({
+			userId,
+			hasMarketingConsent: marketingOptIn,
+			hasRegisteredToken: Boolean(canReceivePush && userId === state.userId && state.hasRegisteredToken),
+		});
+		if (!userId) clearLocalOwner();
+		else if (local && registered) saveLocalDevice(local.token, userId);
+		if (!canReceivePush || isSigningOut() || version !== invalidationVersion) return state;
 
 		const token = await currentBrowserToken();
 		if (isSigningOut() || version !== invalidationVersion) return state;
 		// Status verification already bound this device. Only a rotated token needs a write.
 		if (token !== local.token) {
 			// UPDATE-only cannot recreate a registration removed while getToken was running.
-			const result = await refreshPushTokenAction(local.token, token, navigator.userAgent, account.userId);
+			const result = await refreshPushTokenAction(local.token, token, navigator.userAgent, userId);
 			if (!result.ok) throw new Error(result.error);
 		}
-		if (readLocalDevice()?.token === local.token) saveLocalDevice(token, account.userId);
+		if (readLocalDevice()?.token === local.token) saveLocalDevice(token, userId);
 		if (version === invalidationVersion) publish({ permission: permission(), hasRegisteredToken: true });
 	} catch (error) {
 		checkFailed = true;
@@ -193,6 +203,7 @@ async function validateDevice(): Promise<DeviceState> {
 		if (version === invalidationVersion) {
 			lastCheckedAt = checkFailed ? -Infinity : Date.now();
 			lastCheckedPermission = checkedPermission;
+			lastCheckedVersion = version;
 		}
 		publish({ isChecking: false });
 	}
@@ -216,6 +227,16 @@ export function refreshPushDevice(checkSupport = false): Promise<DeviceState> {
 		}
 	});
 	return result;
+}
+
+export function checkPushDeviceForSettings(userId: string, marketingOptIn: boolean): Promise<DeviceState> {
+	if (typeof window === "undefined" || isSigningOut()) return Promise.resolve(initialState);
+	if (state.userId === userId && state.hasMarketingConsent === marketingOptIn
+		&& lastCheckedVersion === invalidationVersion && lastCheckedPermission === browserPermission()
+		&& messagingSupported !== null && Date.now() - lastCheckedAt < SETTINGS_CACHE_MAX_AGE_MS) {
+		return pendingRefresh ?? Promise.resolve(state);
+	}
+	return refreshPushDevice(messagingSupported === null);
 }
 
 /** Called only after a direct user gesture has granted notification permission. */
@@ -382,7 +403,7 @@ export function startPushDeviceSync() {
 		});
 		unsubscribeAuth = () => data.subscription.unsubscribe();
 	}).catch((error) => { console.error("기기 알림 로그인 동기화 실패:", error); });
-	refresh();
+	void refreshPushDevice();
 	return () => {
 		active = false;
 		unsubscribeAuth?.();

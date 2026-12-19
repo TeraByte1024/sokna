@@ -14,11 +14,10 @@ type ProfileChanges = {
 };
 
 type ConsentSaveOptions = {
-	profile?: ProfileChanges;
 	application?: ProfileChanges & { email: string | null; applied_at: string };
 };
 
-/** Save the member's explicit choice with any profile/application fields in one statement. */
+/** Save the member's explicit choice and any membership application fields in one statement. */
 export async function savePushConsent(
 	supabase: SupabaseClient<Database>,
 	userId: string,
@@ -30,7 +29,7 @@ export async function savePushConsent(
 		? supabase.from("users").upsert({
 			...options.application, id: userId, status: "pending", ...consent,
 		})
-		: supabase.from("users").update({ ...options.profile, ...consent }).eq("id", userId);
+		: supabase.from("users").update(consent).eq("id", userId);
 	// RLS-hidden or missing rows must not look like a successful consent save.
 	return query.select("id").single();
 }

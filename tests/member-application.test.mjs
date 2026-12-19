@@ -50,7 +50,7 @@ function fixture(rows, { isAdmin = true, userId = "admin", queryError = null, sa
   const client = {
     auth: {
       getClaims: async () => ({ data: { claims: userId ? { sub: userId, email: `${userId}@example.com` } : null } }),
-      getUser: async () => ({ data: { user: { id: userId, email: `${userId}@example.com`, user_metadata: {} } } }),
+      getUser: async () => ({ data: { user: userId ? { id: userId, email: `${userId}@example.com`, user_metadata: {} } : null } }),
       exchangeCodeForSession: async () => ({ data: { user: { id: userId } }, error: null }),
     },
     from(table) {
@@ -126,6 +126,8 @@ function fixture(rows, { isAdmin = true, userId = "admin", queryError = null, sa
     "@/components/gigs/gig-rsvp-manager": { GigRsvpManager: () => null },
     "./complete-profile-form": { CompleteProfileForm: () => React.createElement("div", null, "registration-form") },
     "./profile-form": { ProfileForm: () => React.createElement("div", null, "profile-form") },
+    "../personal-settings": { PersonalSettings: fragment },
+    "./push-settings": { PushSettings: ({ consented }) => React.createElement("div", null, `push-settings:${consented}`) },
   };
   return { client, notifications, invalidations, pushBatches, writes, profileMenus, load: (file) => loadSource(file, mocks) };
 }
@@ -235,6 +237,7 @@ test("incomplete accounts can opt into registration while their profile shows an
   assert.match(account, /공연 보러 가기/);
   assert.match(account, /href="\/auth\/complete-profile"/);
   assert.match(account, /회원 권한 요청/);
+  assert.match(account, /href="\/profile\/settings"/);
   assert.match(account, /로그아웃/);
   assert.doesNotMatch(account, /profile-form|registration-form/);
 });
@@ -242,6 +245,21 @@ test("incomplete accounts can opt into registration while their profile shows an
 test("approved members with optional missing sessions keep profile access", async () => {
   const f = fixture([member("approved", { status: "approved", part: null })], { isAdmin: false, userId: "approved" });
   assert.match(renderToStaticMarkup(await f.load("app/profile/page.tsx").default({ searchParams: Promise.resolve({}) })), /profile-form/);
+});
+
+test("the separate settings route requires sign-in and shows push settings for eligible members", async () => {
+  const guest = fixture([], { isAdmin: false, userId: null });
+  await assert.rejects(guest.load("app/profile/settings/page.tsx").default(), /redirect:\/auth\/login\?redirect=\/profile\/settings/);
+
+  for (const [profile, hasPushSettings] of [
+    [member("approved", { status: "approved", part: null, marketing_opt_in: true }), true],
+    [draft(), false],
+  ]) {
+    const f = fixture([profile], { isAdmin: false, userId: profile.id });
+    const html = renderToStaticMarkup(await f.load("app/profile/settings/page.tsx").default());
+    assert.match(html, /<header[^>]*><a[^>]*href="\/profile"[^>]*>.*?lucide-arrow-left.*?<\/svg>프로필<\/a><h1[^>]*>개인 설정<\/h1>/s);
+    assert.equal(html.includes("push-settings:true"), hasPushSettings);
+  }
 });
 
 test("explicit club signup uses the same completion rule as the approval queue", async () => {

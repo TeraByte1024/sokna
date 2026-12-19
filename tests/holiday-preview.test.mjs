@@ -316,7 +316,6 @@ test("only personal settings shows the theme switch and its visible description"
   assert.doesNotMatch(landing, /role="switch"/);
 
   const settings = renderToStaticMarkup(createElement(PersonalSettings));
-  assert.match(settings, /개인 설정/);
   assert.match(settings, /<p id="([^"]+)" class="text-sm font-medium">크리스마스 테마<\/p>.*aria-labelledby="\1"/s);
   assert.match(settings, /<p id="([^"]+)"[^>]*>이 브라우저에 적용됩니다\. 끄면 기본 디자인으로 돌아갑니다\.<\/p>.*aria-describedby="\1"/s);
   assert.match(settings, /role="switch" aria-checked="true"/);

@@ -183,7 +183,7 @@ test("signed-in audience accounts apply for club membership with the same identi
   await assert.rejects(page({ type: "audience", redirect: "//evil.example" }), /redirect:\/auth\/membership\?redirect=%2F$/);
 });
 
-test("account menu keeps membership information and device push controls exclusive to members", () => {
+test("account menu shows account links and logout for each membership state without a device push control", () => {
   for (const [isMember, hasMembershipApplication] of [[false, false], [false, true], [true, true]]) {
     const { UserProfileMenu } = loadTs("components/user-profile-menu.tsx", {
       react: { useState: (initial) => [initial, () => {}] },
@@ -191,12 +191,12 @@ test("account menu keeps membership information and device push controls exclusi
       "next/navigation": { useRouter: () => ({}) },
       "@/lib/supabase/logout": { signOutWithPushSession: async () => {} },
       "@/components/ui/sonner": { toast: {} },
-      "@/components/push-notification-settings": { MarketingPushConsentDialog: "consent-dialog", usePushNotificationDevice: () => ({}) },
       "@/components/ui/dropdown-menu": Object.fromEntries(["DropdownMenu", "DropdownMenuContent", "DropdownMenuItem", "DropdownMenuSeparator", "DropdownMenuTrigger"].map((key) => [key, "div"])),
     });
-    const html = renderToStaticMarkup(UserProfileMenu({ userName: "Viewer", marketingOptIn: false, isMember, hasMembershipApplication }));
+    const html = renderToStaticMarkup(UserProfileMenu({ userName: "Viewer", isMember, hasMembershipApplication }));
     assert.equal(html.includes("회원 정보"), isMember);
-    assert.equal(html.includes("이 기기에서 알림 받기"), isMember);
+    assert.match(html, /href="\/profile".*(?:회원 정보|내 계정).*href="\/profile\/settings".*개인 설정/s);
+    assert.doesNotMatch(html, /이 기기에서 알림 받기/);
     assert.equal(html.includes("회원 권한 요청"), !isMember && !hasMembershipApplication);
     assert.match(html, /로그아웃/);
   }

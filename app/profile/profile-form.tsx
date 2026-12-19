@@ -2,14 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { signOutWithPushSession } from "@/lib/supabase/logout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FieldDescription } from "@/components/ui/field-description";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Switch } from "@/components/ui/switch";
 import { MemberSessionField, SESSION_PRESETS } from "@/components/member-session-field";
 import {
   Card,
@@ -20,18 +19,13 @@ import {
 import { updateMyProfileAction } from "./actions";
 import { DeleteAccountSection } from "./delete-account-section";
 import { LoginMethodsSection } from "./login-methods-section";
-import { PersonalSettings } from "./personal-settings";
 import type { LoginIdentity } from "@/lib/auth/login-methods";
 import { startSocialIdentityLinkAction, unlinkSocialIdentityAction } from "./login-method-actions";
 import { isSocialProvider, type SocialProvider } from "@/lib/auth/social-providers";
 import { getIdentityLinkErrorMessage } from "@/lib/auth/identity-linking";
 import { toast } from "@/components/ui/sonner";
 import { LeaveConfirmDialog, useUnsavedChangesWarning } from "@/components/ui/leave-confirm-dialog";
-import {
-  MarketingPushConsentDialog,
-  usePushNotificationDevice,
-} from "@/components/push-notification-settings";
-import { User, Mail, Sparkles, ShieldCheck, Crown, Clock, LogOut, AlertCircle, Bell } from "lucide-react";
+import { User, Mail, Sparkles, ShieldCheck, Crown, Clock, LogOut, AlertCircle } from "lucide-react";
 import { PositiveStatusIcon as CheckCircle2 } from "@/components/ui/status-icons";
 
 export interface ProfileUser {
@@ -43,8 +37,6 @@ export interface ProfileUser {
   status: string;
   applied_at: string;
   approved_at: string | null;
-  marketing_opt_in: boolean;
-  marketing_opted_in_label: string | null;
 }
 
 interface ProfileFormProps {
@@ -70,16 +62,6 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
   const [customPart, setCustomPart] = useState<string>(
     initialPart && !isInitialPreset ? initialPart : ""
   );
-  const [marketingOptIn, setMarketingOptIn] = useState<boolean>(
-    user.marketing_opt_in ?? false
-  );
-  const [pushConsentDialogOpen, setPushConsentDialogOpen] = useState(false);
-  const push = usePushNotificationDevice(user.marketing_opt_in);
-
-  useEffect(() => {
-    setMarketingOptIn(user.marketing_opt_in ?? false);
-  }, [user.marketing_opt_in]);
-
   const [isPending, startTransition] = useTransition();
   const [isDeleting, setIsDeleting] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -103,8 +85,7 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
   const isDirty =
     name.trim() !== (user.name || "") ||
     generation.trim() !== (user.generation ? String(user.generation) : "") ||
-    currentPart !== initialPart ||
-    marketingOptIn !== (user.marketing_opt_in ?? false);
+    currentPart !== initialPart;
 
   const {
     showLeaveModal,
@@ -127,7 +108,7 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
   }, [isSubmittingRef]);
 
   const handleLinkSocial = (provider: SocialProvider) => {
-    if (isPending || push.isPending || isDeleting || isLoggingOut || isManagingLoginMethods || linkingRef.current || unlinkingRef.current || pushConsentDialogOpen) return;
+    if (isPending || isDeleting || isLoggingOut || isManagingLoginMethods || linkingRef.current || unlinkingRef.current) return;
     triggerConfirm(async () => {
       if (linkingRef.current) return;
       // The shared leave dialog marks navigation before invoking this action.
@@ -159,7 +140,7 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
   };
 
   const handleRequestUnlink = (identityId: string) => {
-    if (isPending || push.isPending || isDeleting || isLoggingOut || isManagingLoginMethods || linkingRef.current || unlinkingRef.current || pushConsentDialogOpen) return;
+    if (isPending || isDeleting || isLoggingOut || isManagingLoginMethods || linkingRef.current || unlinkingRef.current) return;
     const identity = identities.find((item) => item.id === identityId && isSocialProvider(item.provider));
     if (!identity?.canUnlink) return;
     setIdentityLinkError(null);
@@ -173,7 +154,7 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
   };
 
   const handleConfirmUnlink = async () => {
-    if (!unlinkTarget || isPending || push.isPending || isDeleting || isLoggingOut || isLinking || isRefreshingMethods || linkingRef.current || unlinkingRef.current || pushConsentDialogOpen) return;
+    if (!unlinkTarget || isPending || isDeleting || isLoggingOut || isLinking || isRefreshingMethods || linkingRef.current || unlinkingRef.current) return;
     const identity = identities.find((item) => item.id === unlinkTarget.id && isSocialProvider(item.provider));
     if (!identity?.canUnlink) {
       setIdentityLinkError(identity?.unlinkDisabledReason || "연결된 로그인 수단을 다시 확인해 주세요.");
@@ -202,7 +183,7 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
   };
 
   const handleLogout = () => {
-    if (isPending || push.isPending || isDeleting || isLoggingOut || isManagingLoginMethods || pushConsentDialogOpen) return;
+    if (isPending || isDeleting || isLoggingOut || isManagingLoginMethods) return;
     triggerConfirm(async () => {
       setIsLoggingOut(true);
       try {
@@ -237,20 +218,9 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
     setCustomPart("");
   };
 
-  const handleDevicePushToggle = () => {
-    if (isPending || push.isPending || isDeleting || isLoggingOut || isManagingLoginMethods) return;
-    if (push.enabled) {
-      void push.disablePush();
-    } else if (!push.hasMarketingConsent) {
-      setPushConsentDialogOpen(true);
-    } else {
-      void push.enablePush();
-    }
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isPending || push.isPending || isDeleting || isLoggingOut || isManagingLoginMethods) return;
+    if (isPending || isDeleting || isLoggingOut || isManagingLoginMethods) return;
     setMessage(null);
 
     const trimmedName = name.trim();
@@ -281,15 +251,11 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
       const res = await updateMyProfileAction(
         trimmedName,
         genNum,
-        finalPart,
-        marketingOptIn
+        finalPart
       );
 
       if (res.ok) {
         markSubmitting();
-        if (user.marketing_opt_in && !marketingOptIn && push.hasRegisteredToken) {
-          await push.disablePush();
-        }
         router.refresh();
         toast.success(res.message || "회원 정보가 성공적으로 수정되었습니다.");
         setMessage({
@@ -313,8 +279,9 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 pb-16">
-      <header>
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">프로필</h1>
+        <Button asChild variant="outline" size="sm"><Link href="/profile/settings">개인 설정</Link></Button>
       </header>
       {/* 1. 상단 프로필 요약 카드 */}
       <Card className="border-border/60 shadow-sm overflow-hidden bg-gradient-to-br from-card to-card/90">
@@ -408,7 +375,7 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
               variant="outline"
               size="sm"
               pending={isLoggingOut}
-              disabled={isPending || push.isPending || isDeleting || isManagingLoginMethods || pushConsentDialogOpen}
+              disabled={isPending || isDeleting || isManagingLoginMethods}
               onClick={handleLogout}
               className="h-9 gap-2"
             >
@@ -419,63 +386,6 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
         </CardContent>
       </Card>
 
-      <PersonalSettings>
-        <fieldset disabled={isDeleting || isLoggingOut || isManagingLoginMethods} className="min-w-0">
-          <div className="flex items-start space-x-2.5">
-            <Checkbox
-              id="marketingOptIn"
-              aria-describedby="marketingPushDescription"
-              checked={marketingOptIn}
-              onCheckedChange={(checked) => setMarketingOptIn(Boolean(checked))}
-              className="mt-0.5"
-            />
-            <div className="flex-1 space-y-1">
-              <Label
-                htmlFor="marketingOptIn"
-                className="text-xs font-semibold cursor-pointer"
-              >
-                앱 푸시 알림 수신 동의 (선택)
-              </Label>
-              <p className="text-[11px] font-medium text-muted-foreground">
-                {marketingOptIn
-                  ? user.marketing_opt_in
-                    ? user.marketing_opted_in_label
-                      ? `${user.marketing_opted_in_label} 동의함`
-                      : "동의함"
-                    : "내 정보 수정 아래에서 저장하면 동의 시각이 기록됩니다."
-                  : user.marketing_opt_in
-                    ? "내 정보 수정 아래에서 저장하면 수신 동의가 해제됩니다."
-                    : "미동의"}
-              </p>
-              <FieldDescription id="marketingPushDescription">
-                소크나 공연, 행사, 가입 승인 및 선곡회의 소식을 앱 푸시로 받아봅니다. 아래 토글에서 이 기기의 알림을 관리할 수 있습니다.
-              </FieldDescription>
-            </div>
-          </div>
-          <div className="mt-4 flex min-h-12 items-center gap-3">
-            <Bell aria-hidden="true" className="size-5 shrink-0 text-foreground" strokeWidth={1.8} />
-            <span id="devicePushLabel" className="min-w-0 flex-1 text-sm font-semibold text-foreground">
-              이 기기에서 알림 받기
-            </span>
-            <Switch
-              checked={push.enabled}
-              aria-labelledby="devicePushLabel"
-              aria-describedby={push.permission === "unsupported" || push.permission === "denied" ? "devicePushDescription" : undefined}
-              title={push.enabled ? "이 기기 알림 끄기" : "이 기기 알림 켜기"}
-              disabled={isPending || push.isPending || isDeleting || isLoggingOut || isManagingLoginMethods || push.permission === "unsupported" || push.permission === "denied"}
-              onClick={handleDevicePushToggle}
-            />
-          </div>
-          {(push.permission === "unsupported" || push.permission === "denied") && (
-            <FieldDescription id="devicePushDescription">
-              {push.permission === "unsupported"
-                ? "이 브라우저에서는 기기 알림을 사용할 수 없습니다."
-                : "브라우저 설정에서 알림 권한을 허용해 주세요."}
-            </FieldDescription>
-          )}
-        </fieldset>
-      </PersonalSettings>
-
       <LoginMethodsSection
         identities={identities}
         result={identityLinkResult}
@@ -483,7 +393,7 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
         successMessage={identitySuccessMessage}
         linkingProvider={linkingProvider}
         isUnlinking={isUnlinking}
-        disabled={isPending || push.isPending || isDeleting || isLoggingOut || isRefreshingMethods || pushConsentDialogOpen}
+        disabled={isPending || isDeleting || isLoggingOut || isRefreshingMethods}
         unlinkTarget={unlinkTarget}
         onLinkSocial={handleLinkSocial}
         onRequestUnlink={handleRequestUnlink}
@@ -611,7 +521,7 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
 
           <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-6 pt-6">
             <DeleteAccountSection
-              disabled={isPending || push.isPending || isLoggingOut || isManagingLoginMethods || pushConsentDialogOpen}
+              disabled={isPending || isLoggingOut || isManagingLoginMethods}
               onPendingChange={setIsDeleting}
               onDeleted={markSubmitting}
             />
@@ -619,7 +529,7 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
               type="submit"
               form="profile-update-form"
               pending={isPending}
-              disabled={push.isPending || isDeleting || isLoggingOut || isManagingLoginMethods}
+              disabled={isDeleting || isLoggingOut || isManagingLoginMethods}
               className="ml-auto h-10 w-auto min-w-32 bg-primary text-primary-foreground font-semibold shadow-sm"
             >
               변경사항 저장하기
@@ -627,17 +537,6 @@ export function ProfileForm({ user, isAdmin, identities, identityLinkResult }: P
           </div>
         </CardContent>
       </Card>
-
-      <MarketingPushConsentDialog
-        isOpen={pushConsentDialogOpen}
-        isPending={push.isPending}
-        onClose={() => setPushConsentDialogOpen(false)}
-        onConfirm={() => {
-          void push.consentAndEnablePush().then((ok) => {
-            if (ok) setPushConsentDialogOpen(false);
-          });
-        }}
-      />
 
       <LeaveConfirmDialog
         isOpen={showLeaveModal}

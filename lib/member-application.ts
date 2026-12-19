@@ -16,6 +16,10 @@ export function hasCompletedMemberProfile(profile: MemberProfile | null | undefi
   );
 }
 
+export function canEditMemberProfile(profile: (MemberProfile & { status: string | null }) | null, isAdmin: boolean) {
+  return isAdmin || Boolean(profile && (profile.status !== "pending" || hasCompletedMemberProfile(profile)));
+}
+
 // Keep the initial admin list, refreshed list, and header count in sync.
 export async function getPendingMemberApplications(supabase: SupabaseClient<Database>) {
   const { data, error } = await supabase

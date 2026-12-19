@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { savePushConsent } from "@/lib/push-consent";
 
 export type ProfileActionResult =
   | { ok: true; message?: string }
@@ -56,12 +55,11 @@ export async function deleteMyAccountAction(
   return { ok: true };
 }
 
-/** 회원 본인의 프로필(이름, 기수, 세션, 마케팅 동의) 수정 액션 */
+/** 회원 본인의 프로필(이름, 기수, 세션) 수정 액션 */
 export async function updateMyProfileAction(
   name: string,
   generation: number,
-  part: string | null | undefined,
-  marketingOptIn: boolean
+  part: string | null | undefined
 ): Promise<ProfileActionResult> {
   try {
     const supabase = await createClient();
@@ -86,20 +84,14 @@ export async function updateMyProfileAction(
     const trimmedPart = part?.trim() || null;
 
     // 본인(auth.uid() = id)의 users 정보 업데이트 (status나 id 등 보안 필드는 수정하지 않음)
-    const { error: updateError } = await savePushConsent(supabase, user.id, marketingOptIn, {
-      profile: {
-        name: trimmedName,
-        generation,
-        part: trimmedPart,
-      },
-    });
+    const { error: updateError } = await supabase.from("users")
+      .update({ name: trimmedName, generation, part: trimmedPart })
+      .eq("id", user.id).select("id").single();
 
     if (updateError) {
       console.error("내 프로필 업데이트 실패:", updateError);
       return { ok: false, error: updateError.message };
     }
-
-    // 동의 철회와 기기 삭제는 DB 트리거가 같은 트랜잭션에서 처리합니다.
 
     // 만약 사용자가 관리자(admins 테이블)인 경우 이름 동기화
     try {

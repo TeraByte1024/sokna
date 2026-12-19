@@ -3,15 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Bell, BellOff, User, LogOut } from "lucide-react";
+import { User, Settings, LogOut } from "lucide-react";
 import { Spinner } from "@/components/ui/loading-indicator";
 import { signOutWithPushSession } from "@/lib/supabase/logout";
 import { toast } from "@/components/ui/sonner";
-import {
-  MarketingPushConsentDialog,
-  usePushNotificationDevice,
-} from "@/components/push-notification-settings";
-import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,17 +18,13 @@ import {
 interface UserProfileMenuProps {
   userName: string | null;
   userEmail?: string;
-  marketingOptIn: boolean;
   isMember: boolean;
   hasMembershipApplication: boolean;
 }
 
-export function UserProfileMenu({ userName, userEmail, marketingOptIn, isMember, hasMembershipApplication }: UserProfileMenuProps) {
+export function UserProfileMenu({ userName, userEmail, isMember, hasMembershipApplication }: UserProfileMenuProps) {
   const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [consentDialogOpen, setConsentDialogOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const push = usePushNotificationDevice(marketingOptIn, menuOpen && isMember);
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
@@ -50,8 +41,7 @@ export function UserProfileMenu({ userName, userEmail, marketingOptIn, isMember,
   };
 
   return (
-    <>
-    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+    <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -96,53 +86,18 @@ export function UserProfileMenu({ userName, userEmail, marketingOptIn, isMember,
           </Link>
         </DropdownMenuItem>
 
+        <DropdownMenuItem asChild>
+          <Link href="/profile/settings" className="flex items-center gap-2 cursor-pointer font-medium text-xs sm:text-sm py-2 w-full">
+            <Settings className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span>개인 설정</span>
+          </Link>
+        </DropdownMenuItem>
+
         {!isMember && !hasMembershipApplication && (
           <DropdownMenuItem asChild>
             <Link href="/auth/complete-profile" className="py-2 text-xs sm:text-sm">회원 권한 요청</Link>
           </DropdownMenuItem>
         )}
-
-        {isMember && <DropdownMenuItem
-          disabled={push.isPending || push.permission === "unsupported" || push.permission === "denied"}
-          aria-busy={push.isPending}
-          onSelect={(event) => {
-            event.preventDefault();
-            if (push.enabled) {
-              void push.disablePush();
-              return;
-            }
-            if (!push.hasMarketingConsent) {
-              setMenuOpen(false);
-              setConsentDialogOpen(true);
-              return;
-            }
-            void push.enablePush();
-          }}
-          className="cursor-pointer py-2"
-        >
-          {push.isPending ? (
-            <Spinner className="text-muted-foreground" />
-          ) : push.enabled ? (
-            <Bell className="text-primary" />
-          ) : (
-            <BellOff className="text-muted-foreground" />
-          )}
-          <span className="whitespace-nowrap font-medium text-xs sm:text-sm">이 기기에서 알림 받기</span>
-          <span
-            aria-hidden="true"
-            className={cn(
-              "ml-auto relative h-5 w-9 shrink-0 rounded-full transition-colors",
-              push.enabled ? "bg-primary" : "bg-muted-foreground/30",
-            )}
-          >
-            <span
-              className={cn(
-                "absolute top-0.5 h-4 w-4 rounded-full bg-background shadow-sm transition-transform",
-                push.enabled ? "translate-x-[18px]" : "translate-x-0.5",
-              )}
-            />
-          </span>
-        </DropdownMenuItem>}
 
         <DropdownMenuSeparator />
 
@@ -157,16 +112,5 @@ export function UserProfileMenu({ userName, userEmail, marketingOptIn, isMember,
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-    <MarketingPushConsentDialog
-      isOpen={consentDialogOpen}
-      isPending={push.isPending}
-      onClose={() => setConsentDialogOpen(false)}
-      onConfirm={() => {
-        void push.consentAndEnablePush().then((ok) => {
-          if (ok) setConsentDialogOpen(false);
-        });
-      }}
-    />
-    </>
   );
 }

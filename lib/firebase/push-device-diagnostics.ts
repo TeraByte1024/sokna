@@ -1,6 +1,6 @@
 import "server-only";
 
-type PushDeviceAction = "status" | "register" | "refresh" | "detach" | "unregister" | "enable-consent";
+type PushDeviceAction = "status" | "register" | "refresh" | "detach" | "unregister" | "enable-consent" | "disable-consent";
 type PushDeviceStage = "action" | "session" | "consent-read" | "consent-write" | "own-profile-read"
 	| "receipt-read" | "receipt-sign" | "receipt-write" | "receipt-clear" | "receipt-profile-read"
 	| "profile-bind" | "profile-insert" | "profile-refresh" | "profile-delete";

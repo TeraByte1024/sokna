@@ -1,30 +1,26 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
-import { BellRing } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { requestNotificationPermission } from "@/lib/firebase/push-permission";
-import { enableMarketingOptInAction } from "@/app/profile/notification-actions";
 import {
+	checkPushDeviceForSettings,
 	disablePushDevice,
 	enablePushDevice,
 	getPushDeviceSnapshot,
 	getServerPushDeviceSnapshot,
-	refreshPushDevice,
 	subscribePushDevice,
 } from "@/lib/firebase/push-device";
 
-export function usePushNotificationDevice(initialMarketingOptIn: boolean, enabled = true) {
-	const router = useRouter();
+export function usePushNotificationDevice(userId: string, initialMarketingOptIn: boolean) {
 	const device = useSyncExternalStore(subscribePushDevice, getPushDeviceSnapshot, getServerPushDeviceSnapshot);
-	const hasMarketingConsent = device.hasMarketingConsent ?? initialMarketingOptIn;
+	const belongsToUser = device.userId === userId;
+	const hasMarketingConsent = belongsToUser && (device.hasMarketingConsent ?? initialMarketingOptIn);
 	const [isPending, setIsPending] = useState(false);
 
 	useEffect(() => {
-		if (enabled) void refreshPushDevice(true);
-	}, [enabled, initialMarketingOptIn]);
+		void checkPushDeviceForSettings(userId, initialMarketingOptIn);
+	}, [userId, initialMarketingOptIn]);
 
 	const enablePush = async () => {
 		if (isPending) return false;
@@ -34,26 +30,6 @@ export function usePushNotificationDevice(initialMarketingOptIn: boolean, enable
 			if (permissionResult.error) throw new Error(permissionResult.error);
 			await enablePushDevice();
 			toast.success("이 기기에서 푸시 알림을 받습니다.");
-			return true;
-		} catch (error) {
-			toast.error(error instanceof Error ? error.message : "푸시 알림 설정에 실패했습니다.");
-			return false;
-		} finally {
-			setIsPending(false);
-		}
-	};
-
-	const consentAndEnablePush = async () => {
-		if (isPending) return false;
-		setIsPending(true);
-		try {
-			const permissionResult = await requestNotificationPermission();
-			if (permissionResult.error) throw new Error(permissionResult.error);
-			const consentResult = await enableMarketingOptInAction();
-			if (!consentResult.ok) throw new Error(consentResult.error);
-			await enablePushDevice();
-			toast.success("수신 동의와 이 기기 알림 설정이 완료되었습니다.");
-			router.refresh();
 			return true;
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "푸시 알림 설정에 실패했습니다.");
@@ -80,73 +56,11 @@ export function usePushNotificationDevice(initialMarketingOptIn: boolean, enable
 
 	return {
 		permission: device.permission,
-		enabled: hasMarketingConsent && device.permission === "granted" && device.hasRegisteredToken,
-		hasRegisteredToken: device.hasRegisteredToken,
+		enabled: belongsToUser && hasMarketingConsent && device.permission === "granted" && device.hasRegisteredToken,
+		hasRegisteredToken: belongsToUser && device.hasRegisteredToken,
 		hasMarketingConsent,
 		isPending: isPending || device.isChecking,
 		enablePush,
-		consentAndEnablePush,
 		disablePush,
 	};
-}
-
-export function MarketingPushConsentDialog({
-	isOpen,
-	isPending,
-	onClose,
-	onConfirm,
-}: {
-	isOpen: boolean;
-	isPending: boolean;
-	onClose: () => void;
-	onConfirm: () => void;
-}) {
-	useEffect(() => {
-		if (!isOpen) return;
-		const handleKeyDown = (event: KeyboardEvent) => {
-			if (event.key === "Escape" && !isPending) onClose();
-		};
-		window.addEventListener("keydown", handleKeyDown);
-		return () => window.removeEventListener("keydown", handleKeyDown);
-	}, [isOpen, isPending, onClose]);
-
-	if (!isOpen) return null;
-
-	return (
-		<div
-			role="dialog"
-			aria-modal="true"
-			aria-labelledby="push-consent-title"
-			className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in duration-200"
-			onClick={() => !isPending && onClose()}
-		>
-			<div
-				className="w-full max-w-md space-y-5 rounded-2xl border border-border bg-card p-6 shadow-2xl animate-in zoom-in-95 duration-200"
-				onClick={(event) => event.stopPropagation()}
-			>
-				<div className="flex items-start gap-3.5">
-					<div className="shrink-0 rounded-xl bg-primary/10 p-3 text-primary">
-						<BellRing className="size-6" />
-					</div>
-					<div className="min-w-0 flex-1 space-y-1.5">
-						<h3 id="push-consent-title" className="text-base font-bold text-foreground">
-							알림 수신에 동의하시겠습니까?
-						</h3>
-						<p className="text-xs leading-relaxed text-muted-foreground">
-							동아리 공연, 행사, 가입 승인 및 선곡회의 소식을 앱 푸시로 받습니다. 동의 여부는 프로필에서 언제든 변경할 수 있습니다.
-						</p>
-					</div>
-				</div>
-
-				<div className="flex items-center justify-end gap-2.5 border-t border-border/60 pt-4">
-					<Button type="button" variant="outline" size="sm" disabled={isPending} onClick={onClose}>
-						취소
-					</Button>
-					<Button type="button" size="sm" pending={isPending} onClick={onConfirm}>
-						동의하고 알림 켜기
-					</Button>
-				</div>
-			</div>
-		</div>
-	);
 }

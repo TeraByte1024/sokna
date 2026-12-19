@@ -417,7 +417,7 @@ test("returned database errors retain their failing action and query stage", asy
     { action: "register", stage: "profile-insert", kind: "insert", run: (f) => f.actions.registerPushTokenAction("fresh-token", "browser", "user-b") },
     { action: "refresh", stage: "profile-refresh", receipt: true, kind: "update", run: (f) => f.actions.refreshPushTokenAction("browser-token", "fresh-token", "browser", "user-b") },
     { action: "unregister", stage: "profile-delete", receipt: true, kind: "delete", run: (f) => f.actions.unregisterPushTokenAction("browser-token") },
-    { action: "enable-consent", stage: "consent-write", kind: "update", run: (f) => f.actions.enableMarketingOptInAction() },
+    { action: "enable-consent", stage: "consent-write", kind: "update", run: (f) => f.actions.saveMarketingOptInAction(true) },
   ];
   for (const scenario of cases) {
     const f = fixture();

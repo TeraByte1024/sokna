@@ -51,13 +51,12 @@ export async function AuthButton() {
   let userStatus: string | null = null;
   let hasCompletedProfile = false;
   let userName: string | null = null;
-  let marketingOptIn = false;
   let showAdminGift = false;
 
   if (user.sub) {
     const { data: userProfile } = await supabase
       .from("users")
-      .select("name, status, generation, part, marketing_opt_in")
+      .select("name, status, generation, part")
       .eq("id", user.sub)
       .maybeSingle();
 
@@ -72,7 +71,6 @@ export async function AuthButton() {
       null;
     userStatus = userProfile?.status ?? null;
     hasCompletedProfile = hasCompletedMemberProfile(userProfile);
-    marketingOptIn = userProfile?.marketing_opt_in ?? false;
   }
 
   if (isAdmin) {
@@ -135,7 +133,6 @@ export async function AuthButton() {
         <UserProfileMenu
           userName={userName}
           userEmail={user.email}
-          marketingOptIn={marketingOptIn}
           isMember={isAdmin || userStatus === "approved"}
           hasMembershipApplication={hasCompletedProfile}
         />

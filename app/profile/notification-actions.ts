@@ -8,19 +8,23 @@ import {
 	synchronizePushDevice, registerPushDevice, refreshPushDeviceToken, detachPushDevice, unregisterPushDevice,
 } from "@/lib/firebase/push-device-service";
 
-export async function enableMarketingOptInAction() {
+export async function saveMarketingOptInAction(consented: boolean) {
+	if (typeof consented !== "boolean") return { ok: false as const, error: "알림 수신 동의 여부를 확인해 주세요." };
+	const action = consented ? "enable-consent" : "disable-consent";
 	try {
 		const { supabase, user } = await getPushSession();
 		if (!user) return { ok: false as const, error: "로그인이 필요합니다." };
-		const { error } = await atPushDeviceStage("consent-write", () => savePushConsent(supabase, user.id, true));
-		if (error) logPushDeviceError("enable-consent", error, "consent-write");
-		if (error) return { ok: false as const, error: "알림 수신 동의를 저장하지 못했습니다." };
-		revalidatePath("/profile");
+		const { error } = await atPushDeviceStage("consent-write", () => savePushConsent(supabase, user.id, consented));
+		if (error) {
+			logPushDeviceError(action, error, "consent-write");
+			return { ok: false as const, error: "알림 수신 동의를 저장하지 못했습니다." };
+		}
+		revalidatePath("/profile/settings");
 		revalidatePath("/", "layout");
 		return { ok: true as const };
 	} catch (error) {
-		logPushDeviceError("enable-consent", error);
-		return { ok: false as const, error: "이 기기의 알림 등록을 확인하지 못했습니다. 다시 시도해 주세요." };
+		logPushDeviceError(action, error);
+		return { ok: false as const, error: "알림 수신 동의를 저장하지 못했습니다. 다시 시도해 주세요." };
 	}
 }
 
