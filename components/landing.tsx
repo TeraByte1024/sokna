@@ -1,25 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { motion } from "framer-motion";
-import { Ticket } from "lucide-react";
+import type { ReactNode } from "react";
 import { ChristmasSnow, ChristmasTree } from "@/components/christmas-landing-decoration";
 import { useChristmasTheme } from "@/components/christmas-theme-provider";
-import { Button } from "@/components/ui/button";
 import { CLUB_NAME_ENGLISH, CLUB_NAME_KOREAN } from "@/lib/club";
 import { cn } from "@/lib/utils";
 
-const actionClassName = "h-12 w-full rounded-xl px-4 text-sm font-bold sm:h-11 sm:w-auto sm:px-6";
-
-export function Landing({
-  isLoggedIn,
-  activeNominationGig,
-  upcomingBookingGig,
-}: {
-  isLoggedIn: boolean;
-  activeNominationGig: { id: number; title: string | null } | null;
-  upcomingBookingGig: { href: string; title: string | null } | null;
-}) {
+export function Landing({ children }: { children: ReactNode }) {
   const { enabled } = useChristmasTheme();
   const themed = enabled === true;
   return (
@@ -39,12 +26,7 @@ export function Landing({
           ? "relative grid max-w-5xl gap-5 sm:grid-cols-[minmax(0,1fr)_clamp(13.5rem,32vw,21rem)] sm:gap-8 lg:px-16"
           : "flex max-w-6xl justify-center",
       )}>
-        <motion.div
-          initial={themed ? false : { opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className={cn("w-full space-y-7 text-center sm:space-y-8", themed && "sm:text-left")}
-        >
+        <div className={cn("w-full space-y-7 text-center sm:space-y-8", themed && "sm:text-left")}>
           <div className="space-y-4 sm:space-y-5">
             <p className="text-xs font-black uppercase tracking-[0.35em] text-muted-foreground">
               {CLUB_NAME_ENGLISH} · Since 1986
@@ -57,47 +39,10 @@ export function Landing({
             </p>
           </div>
 
-          {(upcomingBookingGig || activeNominationGig || !isLoggedIn) && (
-            <div className={cn("flex flex-wrap justify-center gap-2.5 sm:gap-3", themed && "sm:justify-start")}>
-              {upcomingBookingGig && (
-                <Button asChild size="lg" className={actionClassName}>
-                  <Link
-                    href={upcomingBookingGig.href}
-                    aria-label={upcomingBookingGig.title ? `공연 예매하기 · ${upcomingBookingGig.title}` : undefined}
-                  >
-                    <Ticket aria-hidden="true" className="size-4" />
-                    공연 예매하기
-                  </Link>
-                </Button>
-              )}
-              {activeNominationGig && (
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className={actionClassName}
-                >
-                  <Link
-                    href={`/gigs/${activeNominationGig.id}/nominations`}
-                    aria-label={`${activeNominationGig.title || "공연"} 선곡회의 바로가기`}
-                  >
-                    선곡회의 바로가기
-                  </Link>
-                </Button>
-              )}
-              {!isLoggedIn && (
-                <Button
-                  asChild
-                  size="lg"
-                  variant="outline"
-                  className={actionClassName}
-                >
-                  <Link href="/auth/login">회원 로그인</Link>
-                </Button>
-              )}
-            </div>
-          )}
-        </motion.div>
+          <div className={cn("flex min-h-[6.625rem] flex-wrap content-start justify-center gap-2.5 sm:min-h-11 sm:gap-3", themed && "sm:justify-start")}>
+            {children}
+          </div>
+        </div>
         {themed && <ChristmasTree />}
       </section>
     </div>

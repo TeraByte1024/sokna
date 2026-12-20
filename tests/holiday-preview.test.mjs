@@ -311,7 +311,7 @@ test("only personal settings shows the theme switch and its visible description"
   };
   const { Landing } = loadTs("components/landing.tsx", mocks);
   const { PersonalSettings } = loadTs("app/profile/personal-settings.tsx", mocks);
-  const landing = renderToStaticMarkup(createElement(Landing, { isLoggedIn: true }));
+  const landing = renderToStaticMarkup(createElement(Landing, null));
   assert.match(landing, /data-snow.*data-tree/s);
   assert.doesNotMatch(landing, /role="switch"/);
 

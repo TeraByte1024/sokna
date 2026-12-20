@@ -66,6 +66,15 @@ const bookingGig = {
   advance_booking_deadline: "2026-11-19T14:59:00Z",
 };
 
+function loadHome(mocks, globals = {}) {
+  return loadTs("app/(tabs)/page.tsx", {
+    "next/link": { __esModule: true, default: (props) => React.createElement("a", props) },
+    "@/components/christmas-theme-provider": { useChristmasTheme: () => ({ enabled: false }) },
+    "@/components/christmas-landing-decoration": { ChristmasSnow: () => null, ChristmasTree: () => null },
+    ...mocks,
+  }, globals).default;
+}
+
 test("landing selects the nearest visible presale and changes the destination when it opens", async () => {
   for (const [now, expectedHref] of [
     ["2026-11-10T15:30:00Z", "/gigs/1"],
@@ -88,18 +97,54 @@ test("landing selects the nearest visible presale and changes the destination wh
         ] }).then(resolve);
       },
     };
-    const { default: Home } = loadTs("app/(tabs)/page.tsx", {
+    const Home = loadHome({
       "@/lib/gig-viewer": { getGigViewer: async () => ({ user: null, isLoggedIn: false }) },
       "@/lib/supabase/server": { createClient: async () => ({ from: () => query }) },
-      "@/components/landing": { Landing: () => null },
     }, { Date: FixedDate });
-    const page = await Home();
-    assert.equal(page.props.upcomingBookingGig?.href ?? null, expectedHref);
+    const stream = await renderToReadableStream(React.createElement(Home));
+    await stream.allReady;
+    const html = await new Response(stream).text();
+    assert.equal(html.match(/href="([^"]+)"[^>]*aria-label="공연 예매하기/)?.[1] ?? null, expectedHref);
     assert.deepEqual(filters, [
       ["eq", "ticket_booking_enabled", true],
       ["gte", "perform_date", now.includes("11-19") ? "2026-11-20" : "2026-11-11"],
     ]);
   }
+});
+
+test("landing streams the visible introduction and starts the booking query before viewer verification ends", async () => {
+  let finishViewer;
+  let startBooking;
+  let finishBooking;
+  const viewer = new Promise((resolve) => { finishViewer = resolve; });
+  const bookingStarted = new Promise((resolve) => { startBooking = resolve; });
+  const booking = new Promise((resolve) => { finishBooking = resolve; });
+  const query = {
+    select: () => query, eq: () => query, gte: () => query, order: () => query,
+    then(resolve, reject) { startBooking(); return booking.then(resolve, reject); },
+  };
+  const Home = loadHome({
+    "@/lib/gig-viewer": { getGigViewer: () => viewer },
+    "@/lib/supabase/server": { createClient: async () => ({ from: () => query }) },
+  });
+  const stream = await renderToReadableStream(React.createElement(Home));
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  try {
+    const { value } = await reader.read();
+    const initial = decoder.decode(value);
+    assert.match(initial, /<h1[^>]*>소리로 크는 나무<\/h1>/);
+    assert.doesNotMatch(initial, /opacity:\s*0|회원 로그인/);
+    await bookingStarted;
+  } finally {
+    finishViewer({ user: null, isLoggedIn: false });
+    finishBooking({ data: [], error: null });
+  }
+  let rest = "";
+  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+    rest += decoder.decode(chunk.value, { stream: true });
+  }
+  assert.match(rest + decoder.decode(), /href="\/auth\/login"[^>]*>회원 로그인/);
 });
 
 test("gig detail shows presale notice, checks the Korea meeting cutoff, and gives open booking priority", async () => {
