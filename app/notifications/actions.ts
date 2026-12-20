@@ -16,9 +16,19 @@ export type NotificationReadResult = {
 	ok: true; userId: string; unreadCount: number; readAt: string;
 } | { ok: false; error: string };
 
-export type NotificationDeleteResult = {
+type NotificationCountResult = {
 	ok: true; userId: string; unreadCount: number;
 } | { ok: false; error: string };
+
+export async function getUnreadNotificationCountAction(expectedUserId: string): Promise<NotificationCountResult> {
+	if (typeof expectedUserId !== "string" || !expectedUserId) return { ok: false, error: "알림 조회 조건이 올바르지 않습니다." };
+	try {
+		const { supabase, userId } = await getNotificationContext(expectedUserId);
+		return { ok: true, userId, unreadCount: await countUnreadNotifications(supabase, userId) };
+	} catch (error) {
+		return { ok: false, error: error instanceof NotificationRequestError ? error.message : "읽지 않은 알림 수를 확인하지 못했습니다." };
+	}
+}
 
 export async function listNotificationsAction(input: {
 	cursor?: NotificationCursor | null; cutoff?: string; expectedUserId?: string;
@@ -83,7 +93,7 @@ export async function markAllNotificationsReadAction(cutoff: string, expectedUse
 	}
 }
 
-export async function deleteNotificationAction(id: string, expectedUserId: string): Promise<NotificationDeleteResult> {
+export async function deleteNotificationAction(id: string, expectedUserId: string): Promise<NotificationCountResult> {
 	if (!isNotificationId(id) || typeof expectedUserId !== "string" || !expectedUserId) return { ok: false, error: "알림 정보가 올바르지 않습니다." };
 	try {
 		const { supabase, userId } = await getNotificationContext(expectedUserId);
@@ -98,7 +108,7 @@ export async function deleteNotificationAction(id: string, expectedUserId: strin
 	}
 }
 
-export async function deleteAllNotificationsAction(cutoff: string, expectedUserId: string): Promise<NotificationDeleteResult> {
+export async function deleteAllNotificationsAction(cutoff: string, expectedUserId: string): Promise<NotificationCountResult> {
 	if (!isNotificationTimestamp(cutoff) || Date.parse(cutoff) > Date.now() + 1_000
 		|| typeof expectedUserId !== "string" || !expectedUserId) return { ok: false, error: "알림 삭제 시각이 올바르지 않습니다. 다시 열어 주세요." };
 	try {

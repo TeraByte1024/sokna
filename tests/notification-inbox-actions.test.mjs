@@ -122,6 +122,24 @@ test("inbox pages include only the current user's 20 newest items while unread c
   assert.equal(new Set([...first.items, ...second.items].map((row) => row.id)).size, 25);
 });
 
+test("the badge action counts only the verified user's unread rows without fetching the list", async () => {
+  const f = fixture([
+    item(1), item(2, { read_at: "2026-09-27T00:00:00.000Z" }), item(3, { user_id: "other-account" }),
+  ]);
+  assert.equal((await f.actions.getUnreadNotificationCountAction("other-account")).ok, false);
+  assert.equal((await f.actions.getUnreadNotificationCountAction(undefined)).ok, false);
+  assert.equal(f.queries.length, 0);
+  const result = await f.actions.getUnreadNotificationCountAction("member-a");
+  assert.equal(result.ok, true);
+  assert.equal(result.userId, "member-a");
+  assert.equal(result.unreadCount, 1);
+  assert.equal(f.queries.length, 1);
+  assert.deepEqual(f.queries[0].filters, [["eq", "user_id", "member-a"], ["is", "read_at", null]]);
+  assert.equal(f.queries[0].service, false);
+  f.failures.count = true;
+  assert.equal((await f.actions.getUnreadNotificationCountAction("member-a")).ok, false);
+});
+
 test("single read updates only read_at, preserves first-read time, and returns the full remaining count", async () => {
   const f = fixture([item(1), item(2), item(3, { user_id: "member-b" })]);
   const first = await f.actions.markNotificationReadAction(id(1), "member-a");

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Bell, CheckCheck, ChevronDown, RefreshCw, X } from "lucide-react";
 import { LoadingIndicator, Spinner } from "@/components/ui/loading-indicator";
 import {
   deleteAllNotificationsAction,
   deleteNotificationAction,
+  getUnreadNotificationCountAction,
   listNotificationsAction,
   markAllNotificationsReadAction,
   markNotificationReadAction,
@@ -40,8 +41,10 @@ function notificationTime(value: string) {
 
 export function NotificationMenu({ userId, initialUnreadCount }: NotificationMenuProps) {
   const [open, setOpen] = useState(false);
+  const menuOpen = useRef(false);
   const titleId = useId();
   const [inbox] = useState(() => createNotificationInbox({
+    count: getUnreadNotificationCountAction,
     list: listNotificationsAction,
     remove: deleteNotificationAction,
     removeAll: deleteAllNotificationsAction,
@@ -53,20 +56,22 @@ export function NotificationMenu({ userId, initialUnreadCount }: NotificationMen
   useEffect(() => {
     let active = true;
     let reconnecting: Promise<void> | null = null;
-    inbox.setUser(userId, initialUnreadCount);
-    void inbox.refresh();
     const refresh = () => {
-      if (document.visibilityState === "visible") void inbox.refresh({ background: true });
+      if (document.visibilityState !== "visible") return;
+      if (menuOpen.current) void inbox.refresh({ background: true });
+      else void inbox.refreshCount();
     };
     const onOnline = () => {
       if (document.visibilityState !== "visible" || reconnecting) return;
-      const request = inbox.refreshAfterReconnect(() => active);
+      const wasOpen = menuOpen.current;
+      const request = inbox.refreshAfterReconnect(() => active && menuOpen.current === wasOpen, !wasOpen);
       reconnecting = request;
       void request.finally(() => { if (reconnecting === request) reconnecting = null; });
     };
-    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
     const onNotificationChanged = (event: MessageEvent) => {
-      if (event.data?.type === "SOKNA_NOTIFICATIONS_CHANGED") void inbox.refresh({ invalidate: true });
+      if (event.data?.type !== "SOKNA_NOTIFICATIONS_CHANGED") return;
+      if (menuOpen.current) void inbox.refresh({ invalidate: true });
+      else void inbox.refreshCount({ invalidate: true });
     };
     const onConfirmedNavigation = (event: Event) => {
       const navigation = (event as CustomEvent<ConfirmedLinkNavigation>).detail;
@@ -79,16 +84,18 @@ export function NotificationMenu({ userId, initialUnreadCount }: NotificationMen
       });
     };
     const { data } = createClient().auth.onAuthStateChange((_event, session) => {
-      if (inbox.setUser(session?.user.id ?? null)) {
+      const matchingUser = session?.user.id === userId ? userId : null;
+      if (inbox.setUser(matchingUser)) {
         reconnecting = null;
+        menuOpen.current = false;
         setOpen(false);
-        void inbox.refresh();
+        if (matchingUser) void inbox.refreshCount();
       }
     });
     window.addEventListener("focus", refresh);
     window.addEventListener("online", onOnline);
     window.addEventListener(CONFIRMED_LINK_NAVIGATION_EVENT, onConfirmedNavigation);
-    document.addEventListener("visibilitychange", onVisible);
+    document.addEventListener("visibilitychange", refresh);
     navigator.serviceWorker?.addEventListener("message", onNotificationChanged);
     return () => {
       active = false;
@@ -96,10 +103,15 @@ export function NotificationMenu({ userId, initialUnreadCount }: NotificationMen
       window.removeEventListener("focus", refresh);
       window.removeEventListener("online", onOnline);
       window.removeEventListener(CONFIRMED_LINK_NAVIGATION_EVENT, onConfirmedNavigation);
-      document.removeEventListener("visibilitychange", onVisible);
+      document.removeEventListener("visibilitychange", refresh);
       navigator.serviceWorker?.removeEventListener("message", onNotificationChanged);
     };
-  }, [inbox, userId, initialUnreadCount]);
+  }, [inbox, userId]);
+
+  useEffect(() => {
+    const count = inbox.getSnapshot().unreadCount;
+    if (count === null || count !== initialUnreadCount) void inbox.refreshCount();
+  }, [inbox, initialUnreadCount]);
 
   // A server header update and the auth subscription may arrive in either order.
   if (!state.userId || state.userId !== userId) return null;
@@ -110,6 +122,7 @@ export function NotificationMenu({ userId, initialUnreadCount }: NotificationMen
 
   return (
     <DropdownMenu modal={false} open={open} onOpenChange={(nextOpen) => {
+      menuOpen.current = nextOpen;
       setOpen(nextOpen);
       if (nextOpen) void inbox.refresh();
     }}>

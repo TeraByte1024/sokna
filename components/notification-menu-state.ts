@@ -3,10 +3,11 @@ import type { NotificationCursor, NotificationInboxItem as InboxNotification } f
 export type { InboxNotification, NotificationCursor };
 
 type Failure = { ok: false; error: string };
-type DeleteResult = { ok: true; userId: string; unreadCount: number } | Failure;
+type CountResult = { ok: true; userId: string; unreadCount: number } | Failure;
 type ReadResult = { ok: true; userId: string; unreadCount: number; readAt: string } | Failure;
 
 export interface NotificationInboxApi {
+  count(expectedUserId: string): Promise<CountResult>;
   list(input: { expectedUserId: string; cursor?: NotificationCursor | null; cutoff?: string }): Promise<{
     ok: true;
     userId: string;
@@ -15,8 +16,8 @@ export interface NotificationInboxApi {
     nextCursor: NotificationCursor | null;
     cutoff: string;
   } | Failure>;
-  remove(id: string, expectedUserId: string): Promise<DeleteResult>;
-  removeAll(cutoff: string, expectedUserId: string): Promise<DeleteResult>;
+  remove(id: string, expectedUserId: string): Promise<CountResult>;
+  removeAll(cutoff: string, expectedUserId: string): Promise<CountResult>;
   markRead(id: string, expectedUserId: string): Promise<ReadResult>;
   markAllRead(cutoff: string, expectedUserId: string): Promise<ReadResult>;
 }
@@ -64,8 +65,12 @@ export function createNotificationInbox(api: NotificationInboxApi, userId: strin
   let state = emptySnapshot(userId, unreadCount);
   let accountVersion = 0;
   let listVersion = 0;
+  // List responses and mutations also update the badge, so only the current read can publish its count.
+  let countVersion = 0;
   let refreshRequest: { version: number; promise: Promise<void> } | null = null;
+  let countRequest: { version: number; promise: Promise<boolean> } | null = null;
   let lastRefresh: { version: number; completedAt: number } | null = null;
+  let lastCountRefresh = unreadCount === null ? null : { version: countVersion, completedAt: Date.now() };
   let writes: Promise<unknown> = Promise.resolve();
   // A failed delete may already have committed before its count response failed.
   // Retrying after a refresh must keep the original boundary, not delete new arrivals.
@@ -81,6 +86,7 @@ export function createNotificationInbox(api: NotificationInboxApi, userId: strin
     if (state.userId === nextUserId) return false;
     accountVersion++;
     listVersion++;
+    countVersion++;
     writes = Promise.resolve();
     deleteAllCutoff = null;
     state = emptySnapshot(nextUserId, initialCount);
@@ -93,6 +99,7 @@ export function createNotificationInbox(api: NotificationInboxApi, userId: strin
     if (!expectedUserId || (more && (!state.nextCursor || state.loading || state.loadingMore))) return;
     const version = accountVersion;
     const request = ++listVersion;
+    const countRead = ++countVersion;
     const cursor = more ? state.nextCursor : undefined;
     const cutoff = more ? state.cutoff ?? undefined : undefined;
     publish({ loading: !more, loadingMore: more, error: null, errorKind: more ? "more" : "refresh" });
@@ -108,7 +115,9 @@ export function createNotificationInbox(api: NotificationInboxApi, userId: strin
         ? [...new Map([...state.items, ...result.items].map((item) => [item.id, item])).values()]
         : result.items;
       if (!more) lastRefresh = { version: request, completedAt: Date.now() };
-      publish({ items, unreadCount: result.unreadCount, nextCursor: result.nextCursor, cutoff: result.cutoff });
+      const isLatestCount = countRead === countVersion;
+      if (isLatestCount) lastCountRefresh = { version: countRead, completedAt: Date.now() };
+      publish({ items, ...(isLatestCount ? { unreadCount: result.unreadCount } : {}), nextCursor: result.nextCursor, cutoff: result.cutoff });
     } catch {
       if (isCurrent(version, expectedUserId) && request === listVersion) {
         publish({ error: "알림을 불러오지 못했습니다. 다시 시도해 주세요." });
@@ -137,7 +146,44 @@ export function createNotificationInbox(api: NotificationInboxApi, userId: strin
     return promise;
   }
 
-  async function refreshAfterReconnect(isActive: () => boolean) {
+  async function loadCount(expectedUserId: string, request: number) {
+    try {
+      const result = await api.count(expectedUserId);
+      if (request !== countVersion) return true;
+      if (!result.ok) return false;
+      if (result.userId !== expectedUserId) { setUser(null); return true; }
+      lastCountRefresh = { version: request, completedAt: Date.now() };
+      publish({ unreadCount: result.unreadCount });
+      return true;
+    } catch {
+      return request !== countVersion;
+    }
+  }
+
+  function refreshCount({ invalidate = false }: { invalidate?: boolean } = {}) {
+    if (!state.userId) return Promise.resolve(true);
+    if (!invalidate) {
+      if (countRequest?.version === countVersion) return countRequest.promise;
+      if (state.loading || state.loadingMore ||
+        (lastCountRefresh?.version === countVersion && Date.now() - lastCountRefresh.completedAt < 1_000)) return Promise.resolve(true);
+    }
+    const version = ++countVersion;
+    const promise = loadCount(state.userId, version);
+    const request = { version, promise };
+    countRequest = request;
+    void promise.finally(() => {
+      if (countRequest === request) countRequest = null;
+    });
+    return promise;
+  }
+
+  async function refreshAfterReconnect(isActive: () => boolean, countOnly = false) {
+    if (countOnly) {
+      const interruptedVersion = countRequest?.version;
+      const ok = await refreshCount();
+      if (!ok && interruptedVersion === countVersion && isActive()) await refreshCount();
+      return;
+    }
     const interruptedVersion = refreshRequest?.version;
     await refresh({ background: true });
     // Online may have shared a request sent while offline. Retry its failure once,
@@ -157,6 +203,7 @@ export function createNotificationInbox(api: NotificationInboxApi, userId: strin
       if (kind === "deleteAll") deleteAllCutoff = cutoff;
       // Older list responses must not restore deleted items or unread markers.
       listVersion++;
+      countVersion++;
       publish({ loading: false, loadingMore: false, mutationError: null, mutationKind: kind,
         markingAll: kind === "all", deletingId: kind === "delete" ? id! : null, deletingAll: kind === "deleteAll" });
       try {
@@ -172,6 +219,7 @@ export function createNotificationInbox(api: NotificationInboxApi, userId: strin
         }
         if (result.userId !== expectedUserId) { setUser(null); return false; }
         listVersion++;
+        lastCountRefresh = { version: ++countVersion, completedAt: Date.now() };
         if (kind === "deleteAll" && deleteAllCutoff === cutoff) deleteAllCutoff = null;
         publish({
           loading: false, loadingMore: false,
@@ -209,6 +257,7 @@ export function createNotificationInbox(api: NotificationInboxApi, userId: strin
     },
     setUser,
     refresh,
+    refreshCount,
     refreshAfterReconnect,
     loadMore: () => load(true),
     remove: (id: string) => mutate("delete", id),

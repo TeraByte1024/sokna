@@ -52,6 +52,7 @@ function deferred() {
 function fixture(overrides = {}, unreadCount = 3) {
   const calls = [];
   const api = {
+    count: async (...args) => { calls.push(["count", ...args]); return { ok: true, userId: args[0], unreadCount: 1 }; },
     list: async (input) => { calls.push(["list", input]); return response([item("1")]); },
     removeAll: async (...args) => { calls.push(["deleteAll", ...args]); return { ok: true, userId: "user-a", unreadCount: 0 }; },
     remove: async (...args) => { calls.push(["delete", ...args]); return { ok: true, userId: "user-a", unreadCount: 0 }; },
@@ -147,6 +148,33 @@ test("a server-rendered count stays available until the inbox loads", async () =
   await request;
   assert.equal(inbox.getSnapshot().unreadCount, 1);
   assert.equal(inbox.getSnapshot().loading, false);
+});
+
+test("an unread count request cannot replace a newer list, mutation, or account badge", async () => {
+  for (const change of ["list", "mutation", "account"]) {
+    const pending = deferred();
+    const { inbox } = fixture({ count: () => pending.promise });
+    const count = inbox.refreshCount({ invalidate: true });
+    assert.equal(inbox.getSnapshot().unreadCount, 3);
+    assert.equal(inbox.getSnapshot().loading, false);
+    if (change === "list") await inbox.refresh();
+    else if (change === "mutation") await inbox.markRead("1");
+    else inbox.setUser("user-b", 5);
+    pending.resolve({ ok: true, userId: "user-a", unreadCount: 99 });
+    await count;
+    assert.equal(inbox.getSnapshot().unreadCount, { list: 1, mutation: 0, account: 5 }[change]);
+  }
+});
+
+test("a push while closed can update the badge ahead of a pending list without discarding the list", async () => {
+  const pending = deferred();
+  const { inbox } = fixture({ list: () => pending.promise });
+  const list = inbox.refresh();
+  await inbox.refreshCount({ invalidate: true });
+  pending.resolve(response([item("1")], { unreadCount: 5 }));
+  await list;
+  assert.equal(inbox.getSnapshot().unreadCount, 1);
+  assert.equal(inbox.getSnapshot().items[0].id, "1");
 });
 
 test("signing out immediately clears private content and ignores an older response", async () => {
@@ -406,13 +434,15 @@ test("a service-worker notification refreshes the unread badge and unmount remov
   };
   const serviceWorker = target();
   let inbox;
-  let requests = 0;
+  let countRequests = 0;
+  let listRequests = 0;
   let unsubscribed = false;
   const { NotificationMenu } = loadSource("components/notification-menu.tsx", {
     react: {
       ...React,
       useEffect: (callback) => effects.push(callback),
       useState: (initial) => [typeof initial === "function" ? initial() : initial, () => {}],
+      useRef: (initial) => ({ current: initial }),
       useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
       useId: () => "test-menu",
     },
@@ -420,7 +450,8 @@ test("a service-worker notification refreshes the unread badge and unmount remov
     "next/link": { default: () => null, __esModule: true },
     "lucide-react": {},
     "@/app/notifications/actions": {
-      listNotificationsAction: async () => { requests++; return response([], { unreadCount: requests === 1 ? 0 : 7 }); },
+      getUnreadNotificationCountAction: async () => { countRequests++; return { ok: true, userId: "user-a", unreadCount: 7 }; },
+      listNotificationsAction: async () => { listRequests++; return response([]); },
       markAllNotificationsReadAction() {}, markNotificationReadAction() {}, deleteNotificationAction() {}, deleteAllNotificationsAction() {},
     },
     "@/lib/supabase/client": { createClient: () => ({ auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => { unsubscribed = true; } } } }) } }) },
@@ -436,9 +467,10 @@ test("a service-worker notification refreshes the unread badge and unmount remov
   NotificationMenu({ userId: "user-a", initialUnreadCount: 0 });
   const cleanup = effects[0]();
   await Promise.resolve();
-  assert.equal(requests, 1);
+  assert.equal(countRequests, 0);
+  assert.equal(listRequests, 0);
   serviceWorker.dispatch("message", { data: { type: "unrelated-message" } });
-  assert.equal(requests, 1);
+  assert.equal(countRequests, 0);
   const updated = new Promise((resolve) => {
     const unsubscribe = inbox.subscribe(() => {
       if (inbox.getSnapshot().unreadCount === 7) { unsubscribe(); resolve(); }
@@ -446,11 +478,12 @@ test("a service-worker notification refreshes the unread badge and unmount remov
   });
   serviceWorker.dispatch("message", { data: { type: "SOKNA_NOTIFICATIONS_CHANGED" } });
   await updated;
-  assert.equal(requests, 2);
+  assert.equal(countRequests, 1);
   assert.equal(inbox.getSnapshot().unreadCount, 7);
   cleanup();
   serviceWorker.dispatch("message", { data: { type: "SOKNA_NOTIFICATIONS_CHANGED" } });
-  assert.equal(requests, 2);
+  assert.equal(countRequests, 1);
+  assert.equal(listRequests, 0);
   assert.equal(unsubscribed, true);
 });
 
@@ -1262,7 +1295,7 @@ test("the bulk-delete header works with a fully read inbox, keeps the popup open
   }
 });
 
-test("focus, visibility and online events issue one inbox request per return and ignore hidden windows", async () => {
+test("return events refresh only the count while closed and the list after opening", async () => {
   const jsxRuntime = await import("react/jsx-runtime");
   const hooks = hookRuntime();
   const window = eventSurface();
@@ -1271,13 +1304,15 @@ test("focus, visibility and online events issue one inbox request per return and
   let now = 0;
   class ClockDate extends Date { static now() { return now; } }
   const { createNotificationInbox: createTimedInbox } = loadSource("components/notification-menu-state.ts", {}, { Date: ClockDate });
-  let requests = 0;
+  let listRequests = 0;
+  let countRequests = 0;
   let nextReply = null;
   const { NotificationMenu } = loadSource("components/notification-menu.tsx", {
     react: hooks.react, "react/jsx-runtime": jsxRuntime,
     "next/link": { default: () => null, __esModule: true }, "lucide-react": {},
     "@/app/notifications/actions": {
-      listNotificationsAction: async () => { requests++; return nextReply ?? response([item(String(requests))]); },
+      getUnreadNotificationCountAction: async () => { countRequests++; return nextReply ?? { ok: true, userId: "user-a", unreadCount: 1 }; },
+      listNotificationsAction: async () => { listRequests++; return response([item(String(listRequests))]); },
       markAllNotificationsReadAction() {}, markNotificationReadAction() {}, deleteNotificationAction() {}, deleteAllNotificationsAction() {},
     },
     "@/lib/supabase/client": { createClient: () => ({ auth: { onAuthStateChange: () => ({
@@ -1290,40 +1325,53 @@ test("focus, visibility and online events issue one inbox request per return and
   }, { window, document, navigator: { serviceWorker } });
   const tree = hooks.render(() => NotificationMenu({ userId: "user-a", initialUnreadCount: 0 }));
   await new Promise(setImmediate);
-  assert.equal(requests, 1);
+  assert.equal(listRequests, 0);
+  assert.equal(countRequests, 0);
   now = 1_000;
   const pending = deferred();
   nextReply = pending.promise;
   window.dispatchEvent({ type: "focus" });
   document.dispatchEvent({ type: "visibilitychange" });
   window.dispatchEvent({ type: "online" });
-  assert.equal(requests, 2);
-  pending.resolve(response([item("returned")]));
+  assert.equal(countRequests, 1);
+  assert.equal(listRequests, 0);
+  pending.resolve({ ok: true, userId: "user-a", unreadCount: 2 });
   await new Promise(setImmediate);
   now += 50;
   window.dispatchEvent({ type: "focus" });
   document.dispatchEvent({ type: "visibilitychange" });
-  assert.equal(requests, 2, "a late event after a fast response must also coalesce");
+  assert.equal(countRequests, 1, "a late event after a fast response must also coalesce");
   nextReply = null;
   tree.props.onOpenChange(true);
   await new Promise(setImmediate);
-  assert.equal(requests, 3, "the popup still explicitly refreshes during the passive interval");
+  assert.equal(listRequests, 1, "the popup loads the list during the count's passive interval");
   now += 1_000;
   document.visibilityState = "hidden";
   window.dispatchEvent({ type: "focus" });
   document.dispatchEvent({ type: "visibilitychange" });
   window.dispatchEvent({ type: "online" });
-  assert.equal(requests, 3);
+  assert.equal(listRequests, 1);
   document.visibilityState = "visible";
   document.dispatchEvent({ type: "visibilitychange" });
   await new Promise(setImmediate);
-  assert.equal(requests, 4);
+  assert.equal(listRequests, 2);
+  serviceWorker.dispatchEvent({ type: "message", data: { type: "SOKNA_NOTIFICATIONS_CHANGED" } });
+  await new Promise(setImmediate);
+  assert.equal(listRequests, 3, "a push refreshes the visible list immediately");
+  assert.equal(countRequests, 1);
+  tree.props.onOpenChange(false);
+  now += 1_000;
+  window.dispatchEvent({ type: "focus" });
+  await new Promise(setImmediate);
+  assert.equal(listRequests, 3);
+  assert.equal(countRequests, 2);
   hooks.cleanup();
   now += 1_000;
   window.dispatchEvent({ type: "focus" });
   document.dispatchEvent({ type: "visibilitychange" });
   serviceWorker.dispatchEvent({ type: "message", data: { type: "SOKNA_NOTIFICATIONS_CHANGED" } });
-  assert.equal(requests, 4);
+  assert.equal(listRequests, 3);
+  assert.equal(countRequests, 2);
 });
 
 test("reconnecting retries a shared offline failure once without reviving a superseded account or unmounted menu", async () => {
