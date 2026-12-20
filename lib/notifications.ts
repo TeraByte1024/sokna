@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getAuthUser } from "@/lib/auth-server-data";
 import { createClient } from "@/lib/supabase/server";
 
 export const NOTIFICATION_PAGE_SIZE = 20;
@@ -16,11 +17,10 @@ export type NotificationClient = Awaited<ReturnType<typeof createClient>>;
 export class NotificationRequestError extends Error {}
 
 export async function getNotificationContext(expectedUserId?: string) {
-	const supabase = await createClient();
-	const { data: { user }, error } = await supabase.auth.getUser();
+	const { data: { user }, error } = await getAuthUser();
 	if (error || !user) throw new NotificationRequestError("로그인이 필요합니다. 다시 로그인해 주세요.");
 	if (expectedUserId !== undefined && expectedUserId !== user.id) throw new NotificationRequestError("로그인 계정이 변경되었습니다. 알림을 다시 열어 주세요.");
-	return { supabase, userId: user.id };
+	return { supabase: await createClient(), userId: user.id };
 }
 
 export async function countUnreadNotifications(supabase: NotificationClient, userId: string) {

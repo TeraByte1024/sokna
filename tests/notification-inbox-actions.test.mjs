@@ -84,6 +84,7 @@ function fixture(seed = [], { userId = "member-a", authError = false } = {}) {
   });
   const mocks = {
     "server-only": {},
+    "@/lib/auth-server-data": { getAuthUser: () => makeClient(false).auth.getUser() },
     "@/lib/supabase/server": { createClient: async () => makeClient(false) },
     "@/lib/supabase/service": { createServiceClient: () => { if (failures.service) throw new Error("PRIVATE_SERVICE_FAILURE"); return makeClient(true); } },
   };

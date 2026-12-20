@@ -25,6 +25,15 @@ function ReservationLink() {
   );
 }
 
+async function getPendingApprovalCount(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const [{ data: pendingApplications }, { count: pendingGigCount }] = await Promise.all([
+    getPendingMemberApplications(supabase),
+    supabase.from("gig_rsvps").select("id", { count: "exact", head: true })
+      .eq("status", "going").eq("review_status", "pending"),
+  ]);
+  return (pendingApplications?.length ?? 0) + (pendingGigCount ?? 0);
+}
+
 export async function AuthButton() {
   const supabase = await createClient();
 
@@ -42,50 +51,28 @@ export async function AuthButton() {
     );
   }
 
-  const [isAdmin, unreadNotificationCount, localChristmas] = await Promise.all([
-    getIsAdmin(),
+  const isAdminPromise = getIsAdmin();
+  const profilePromise = user.sub
+    ? Promise.resolve(supabase.from("users").select("name, status, generation, part").eq("id", user.sub).maybeSingle())
+    : Promise.resolve({ data: null });
+  const [isAdmin, { data: userProfile }, unreadNotificationCount, localChristmas, pendingCount, showChristmasGift] = await Promise.all([
+    isAdminPromise,
+    profilePromise,
     getUnreadNotificationCount(user.sub),
     canUseLocalChristmasEvent(),
+    isAdminPromise.then((admin) => admin ? getPendingApprovalCount(supabase) : 0),
+    isAdminPromise.then(async (admin) => {
+      if (admin && await getChristmasManagementYear() !== null) return true;
+      const { data: profile } = await profilePromise;
+      return profile?.status === "approved" && await getChristmasEventVisibility();
+    }),
   ]);
-  let pendingCount = 0;
-  let userStatus: string | null = null;
-  let hasCompletedProfile = false;
-  let userName: string | null = null;
-  let showAdminGift = false;
-
-  if (user.sub) {
-    const { data: userProfile } = await supabase
-      .from("users")
-      .select("name, status, generation, part")
-      .eq("id", user.sub)
-      .maybeSingle();
-
-    const metadata = user.user_metadata as Record<string, unknown> | undefined;
-    const metaFullName = typeof metadata?.full_name === "string" ? metadata.full_name : null;
-    const metaName = typeof metadata?.name === "string" ? metadata.name : null;
-
-    userName =
-      userProfile?.name?.trim() ||
-      metaFullName ||
-      metaName ||
-      null;
-    userStatus = userProfile?.status ?? null;
-    hasCompletedProfile = hasCompletedMemberProfile(userProfile);
-  }
-
-  if (isAdmin) {
-    // 관리자일 경우 가입 및 공연 신청 대기 건수 조회
-    const [{ data: pendingApplications }, { count: pendingGigCount }, christmasYear] = await Promise.all([
-      getPendingMemberApplications(supabase),
-      supabase.from("gig_rsvps").select("id", { count: "exact", head: true })
-        .eq("status", "going").eq("review_status", "pending"),
-      getChristmasManagementYear(),
-    ]);
-    pendingCount = (pendingApplications?.length ?? 0) + (pendingGigCount ?? 0);
-    showAdminGift = christmasYear !== null;
-  }
-
-  const showChristmasGift = showAdminGift || (userStatus === "approved" && await getChristmasEventVisibility());
+  const metadata = user.sub ? user.user_metadata as Record<string, unknown> | undefined : undefined;
+  const metaFullName = typeof metadata?.full_name === "string" ? metadata.full_name : null;
+  const metaName = typeof metadata?.name === "string" ? metadata.name : null;
+  const userName = userProfile?.name?.trim() || metaFullName || metaName || null;
+  const userStatus = userProfile?.status ?? null;
+  const hasCompletedProfile = hasCompletedMemberProfile(userProfile);
 
   return (
     <div className={cn("flex items-center gap-2.5 text-xs sm:text-sm", showChristmasGift && "max-sm:gap-1.5")}>

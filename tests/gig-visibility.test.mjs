@@ -147,6 +147,49 @@ test("landing streams the visible introduction and starts the booking query befo
   assert.match(rest + decoder.decode(), /href="\/auth\/login"[^>]*>회원 로그인/);
 });
 
+test("gig viewer, admin check, and unread tally share user verification in each render", async () => {
+  const authRequests = [];
+  for (const [userId, admin] of [["member-a", false], ["admin-b", true]]) {
+    const modules = new Map();
+    const client = {
+      auth: { async getUser() {
+        authRequests.push(userId);
+        return { data: { user: { id: userId } }, error: null };
+      } },
+      from(table) {
+        const query = {
+          select: () => query,
+          eq(field, value) { assert.equal(value, userId, `${table}.${field}`); return query; },
+          is: () => query,
+          maybeSingle: async () => ({ data: table === "admins" ? (admin ? { id: userId } : null) : { status: "approved" }, error: null }),
+          then(resolve, reject) { return Promise.resolve({ count: 2, error: null }).then(resolve, reject); },
+        };
+        return query;
+      },
+    };
+    const mocks = {
+      "server-only": {},
+      "react": { cache(fn) {
+        let result;
+        return () => result ??= fn();
+      } },
+      "@/lib/supabase/admin": { SUPABASE_ADMINS_TABLE: "admins" },
+      "@/lib/supabase/server": { createClient: async () => client },
+    };
+    const globals = { process: { env: { NEXT_PUBLIC_SUPABASE_URL: "https://supabase.example.test" } } };
+    const { getGigViewer } = loadTs("lib/gig-viewer.ts", mocks, globals, modules);
+    const { getIsAdmin } = loadTs("lib/auth-admin.ts", mocks, globals, modules);
+    const { getUnreadNotificationCount } = loadTs("lib/notifications.ts", mocks, globals, modules);
+    const [viewer, isAdmin, count] = await Promise.all([getGigViewer(), getIsAdmin(), getUnreadNotificationCount(userId)]);
+    assert.equal(viewer.user.id, userId);
+    assert.equal(viewer.isApprovedMember, true);
+    assert.equal(viewer.isAdmin, admin);
+    assert.equal(isAdmin, admin);
+    assert.equal(count, 2);
+  }
+  assert.deepEqual(authRequests, ["member-a", "admin-b"]);
+});
+
 test("gig detail shows presale notice, checks the Korea meeting cutoff, and gives open booking priority", async () => {
   for (const [now, signedOut, performer, expected, visibility = "public"] of [
     ["2026-11-10T00:59:59Z", false, false, "join"],
