@@ -227,7 +227,6 @@
 
 .result { padding: clamp(1.15rem, 4vw, 1.75rem); }
 .result h2 { font-size: 1.3rem; font-weight: 750; }
-.resultMessage { border-inline-start: 2px solid var(--letter-rule); padding-inline-start: .85rem; }
 
 @media (min-width: 850px) {
   .actions { display: flex; flex-wrap: wrap; }

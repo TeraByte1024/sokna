@@ -74,7 +74,7 @@ export function ChristmasDrawResult({ picks, latestPick }: { picks: ChristmasDra
             allowFullScreen
           />
         </figure>
-        {gift.message && <blockquote className={`${styles.resultMessage} whitespace-pre-wrap text-sm leading-relaxed [overflow-wrap:anywhere]`}>{gift.message}</blockquote>}
+        {gift.message && <blockquote className={`${paper.letterMessage} ${paper.letterLines} max-w-xl`}>{gift.message}</blockquote>}
         <Button size="sm" variant="outline" className="min-h-11 sm:min-h-8" onClick={shareGift}><Share2 aria-hidden="true" />공유하기</Button>
       </article>
     </>

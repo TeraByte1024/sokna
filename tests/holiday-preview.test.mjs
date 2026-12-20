@@ -415,6 +415,14 @@ test("Christmas submissions carry the form year, respect the switch, and let adm
   assert.deepEqual(await saveChristmasGift(2027, form), { ok: true, state: saved });
   const args = { p_year: 2027, p_video_id: "dQw4w9WgXcQ", p_message: "추천 메시지" };
   assert.deepEqual(calls, [["save_christmas_gift", args], ["save_christmas_gift", args], ["save_christmas_admin_gift", args]]);
+
+  form.set("message", "\r\n첫 번째 줄\r\n\r\n두 번째 줄\r\n");
+  await saveChristmasGift(2027, form);
+  assert.equal(calls.at(-1)[1].p_message, "\n첫 번째 줄\n\n두 번째 줄\n");
+
+  form.set("message", " \r\n\r\n ");
+  await saveChristmasGift(2027, form);
+  assert.equal(calls.at(-1)[1].p_message, "");
 });
 
 test("Christmas admin settings save together and draw controls reject a stale event year", async () => {

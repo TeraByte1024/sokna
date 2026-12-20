@@ -14,7 +14,10 @@ export async function saveChristmasGift(year: number, form: FormData): Promise<C
   if (!videoId) return { ok: false, message: "유효한 유튜브 영상 링크를 입력해 주세요." };
 
   const rawMessage = form.get("message");
-  const message = typeof rawMessage === "string" ? rawMessage.trim() : "";
+  const normalizedMessage = typeof rawMessage === "string"
+    ? rawMessage.replace(/\r\n?/g, "\n").replace(/^[^\S\n]+|[^\S\n]+$/g, "")
+    : "";
+  const message = normalizedMessage.trim() ? normalizedMessage : "";
   if (Array.from(message).length > CHRISTMAS_MESSAGE_LIMIT) {
     return { ok: false, message: `메시지는 ${CHRISTMAS_MESSAGE_LIMIT}자까지 남길 수 있어요.` };
   }

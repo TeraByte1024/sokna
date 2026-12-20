@@ -344,21 +344,38 @@
   box-shadow: inset 0 -2px var(--letter-accent);
 }
 
-.giftForm .messageField {
-  line-height: 1.9rem;
-  min-height: 7.6rem;
-  field-sizing: content;
-  overflow: hidden;
-  resize: none;
+.giftForm .messageField,
+.letterMessage {
+  --letter-line-height: 1.9rem;
+  line-height: var(--letter-line-height);
   text-align: left;
   white-space: pre-wrap;
   word-break: keep-all;
   overflow-wrap: break-word;
 }
 
-.letterForm .messageField {
-  background-image: repeating-linear-gradient(transparent 0 calc(1.9rem - 1px), var(--letter-rule) calc(1.9rem - 1px) 1.9rem);
+.letterMessage::after {
+  /* Keep the final line box when the sender ends the message with a line break. */
+  content: "\200b";
+}
+
+.giftForm .messageField {
+  min-height: calc(4 * var(--letter-line-height));
+  field-sizing: content;
+  overflow: hidden;
+  resize: none;
+}
+
+.letterLines {
+  background-image: repeating-linear-gradient(transparent 0 calc(var(--letter-line-height) - 1px), var(--letter-rule) calc(var(--letter-line-height) - 1px) var(--letter-line-height));
   background-attachment: local;
+}
+
+.letterMessage {
+  min-height: calc(3 * var(--letter-line-height));
+  padding-inline: .25rem;
+  color: var(--letter-ink);
+  font-size: 1rem;
 }
 
 .letterForm .letterPaste {

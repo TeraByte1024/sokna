@@ -88,13 +88,8 @@
 }
 
 .message {
-  border-inline-start: 2px solid var(--letter-rule);
-  padding-inline-start: .85rem;
-  color: var(--letter-ink);
-  font-size: .9rem;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
+  width: min(100%, 24rem);
+  margin-inline: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {

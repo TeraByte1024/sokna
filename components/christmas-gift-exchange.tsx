@@ -177,7 +177,7 @@ export function ChristmasGiftExchange({ year, initialState, themed, draftNotice 
 
         <div>
           <label htmlFor="christmas-message" className="sr-only">메시지 (선택)</label>
-          <Textarea ref={messageInput} id="christmas-message" name="message" wrap="soft" maxLength={CHRISTMAS_MESSAGE_LIMIT} className={cn(styles.messageField, themed && styles.letterField)} placeholder="이 노래를 추천하는 이유와 남기고 싶은 말을 적어주세요." value={message} onChange={(event) => setDraftMessage(event.target.value)} rows={4} />
+          <Textarea ref={messageInput} id="christmas-message" name="message" wrap="soft" maxLength={CHRISTMAS_MESSAGE_LIMIT} className={cn(styles.messageField, themed && [styles.letterField, styles.letterLines])} placeholder="이 노래를 추천하는 이유와 남기고 싶은 말을 적어주세요." value={message} onChange={(event) => setDraftMessage(event.target.value)} rows={4} />
         </div>
 
         <div className={cn(styles.letterFooter, canSave && styles.mobileAction)}>

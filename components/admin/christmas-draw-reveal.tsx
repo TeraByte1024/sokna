@@ -49,7 +49,7 @@ export function ChristmasDrawReveal({ dialogRef, pick, onClose }: {
         )}
       </div>
       <div className={styles.messageSlot} aria-live="polite">
-        {pick ? pick.message && <blockquote className={styles.message}>{pick.message}</blockquote> : (
+        {pick ? pick.message && <blockquote className={`${paper.letterMessage} ${paper.letterLines} ${styles.message}`}>{pick.message}</blockquote> : (
           <p className={styles.progress}>선물을 여는 중이에요.</p>
         )}
       </div>

@@ -308,7 +308,7 @@ test("both administrator menus expose events when the administrator can use the 
 
 test("draw history uses ascending numbers, selects the latest pick, and switches the player, message, and share link", async () => {
   const newest = { position: 10, videoId: "dQw4w9WgXcQ", message: "새로 뽑은 곡" };
-  const earlier = { position: 2, videoId: "E8gmARGvPlI", message: "앞서 뽑은 곡" };
+  const earlier = { position: 2, videoId: "E8gmARGvPlI", message: "앞서 뽑은 곡\n즐겁게 들어주세요." };
   let selection;
   const copied = [];
   const { ChristmasDrawResult } = loadTs("components/admin/christmas-draw-result.tsx", {
@@ -323,7 +323,7 @@ test("draw history uses ascending numbers, selects the latest pick, and switches
         createElement("button", { type, "aria-label": label, "aria-pressed": pressed, "aria-controls": controls }, children),
     },
     sonner: { toast: { success() {}, error() {} } },
-    "@/components/christmas-gift-exchange.module.css": {},
+    "@/components/christmas-gift-exchange.module.css": { letterMessage: "letter-message", letterLines: "letter-lines" },
     "./christmas-draw-panel.module.css": {},
   }, { navigator: { clipboard: { writeText: async (url) => copied.push(url) } } });
 
@@ -341,7 +341,7 @@ test("draw history uses ascending numbers, selects the latest pick, and switches
   const selected = ChristmasDrawResult({ picks, latestPick: newest });
   const selectedHtml = renderToStaticMarkup(selected);
   assert.match(selectedHtml, /embed\/E8gmARGvPlI/);
-  assert.match(selectedHtml, /앞서 뽑은 곡/);
+  assert.match(selectedHtml, /<blockquote class="letter-message letter-lines max-w-xl">앞서 뽑은 곡\n즐겁게 들어주세요\.<\/blockquote>/);
   assert.doesNotMatch(selectedHtml, /새로 뽑은 곡|유튜브 바로가기/);
   await selected.props.children[1].props.children.at(-1).props.onClick();
   assert.deepEqual(copied, ["https://www.youtube.com/watch?v=E8gmARGvPlI"]);
@@ -351,8 +351,8 @@ test("draw history uses ascending numbers, selects the latest pick, and switches
 test("the draw reveal pairs the selected thumbnail with its optional message", () => {
   const { ChristmasDrawReveal } = loadTs("components/admin/christmas-draw-reveal.tsx", {
     "@/components/christmas-landing-decoration": { ChristmasPresent: () => createElement("span", { "data-present": "" }) },
-    "@/components/christmas-gift-exchange.module.css": {},
-    "./christmas-draw-reveal.module.css": {},
+    "@/components/christmas-gift-exchange.module.css": { letterMessage: "letter-message", letterLines: "letter-lines" },
+    "./christmas-draw-reveal.module.css": { message: "reveal-message" },
   });
   const render = (pick) => renderToStaticMarkup(createElement(ChristmasDrawReveal, {
     dialogRef: { current: null }, pick, onClose() {},
@@ -362,7 +362,7 @@ test("the draw reveal pairs the selected thumbnail with its optional message", (
   assert.doesNotMatch(waiting, /<img|<blockquote/);
   const pick = { position: 2, videoId: "E8gmARGvPlI", message: "따뜻한 연말 보내세요!" };
   const opened = render(pick);
-  assert.match(opened, /data-revealed=.*<img[^>]+img\.youtube\.com\/vi\/E8gmARGvPlI\/mqdefault\.jpg.*<blockquote[^>]*>따뜻한 연말 보내세요!<\/blockquote>/s);
+  assert.match(opened, /data-revealed=.*<img[^>]+img\.youtube\.com\/vi\/E8gmARGvPlI\/mqdefault\.jpg.*<blockquote class="letter-message letter-lines reveal-message">따뜻한 연말 보내세요!<\/blockquote>/s);
   assert.doesNotMatch(render({ ...pick, message: "" }), /<blockquote/);
 });
 
